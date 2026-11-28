@@ -20,7 +20,10 @@ export async function POST(req) {
       return NextResponse.json({ success: false, error: "phone required" });
     }
 
-    const cleanPhone = rawPhone.replace(/[^0-9]/g, "").replace(/^961/, "").replace(/^0+/, "");
+    // متل الكود الاول بالضبط - منشيل بس اللي مش رقم و منخلي الصفر
+    let cleanPhone = String(rawPhone).replace(/\D/g, "");
+    if (cleanPhone.startsWith("961") && cleanPhone.length === 11) cleanPhone = "0" + cleanPhone.slice(3);
+    if (cleanPhone.length === 8) cleanPhone = "0" + cleanPhone;
     const supabase = getSupabase();
 
     // 1 - جيب Customer ID من التلفون اذا ما اجا
@@ -30,7 +33,7 @@ export async function POST(req) {
       const { data } = await supabase
         .from("customers")
         .select("*")
-        .or(`Mobile.eq.${cleanPhone},Mobile.eq.0${cleanPhone},Mobile.eq.961${cleanPhone}`)
+        .or(`Mobile.eq.${cleanPhone},Mobile.eq.${cleanPhone.slice(1)},Mobile.eq.961${cleanPhone.slice(1)}`)
         .maybeSingle();
       customerRow = data;
       custId = String(data?.["Customer ID"] || data?.id || "");
@@ -56,15 +59,15 @@ export async function POST(req) {
       points = Number(rewardRow?.["Bonus Balance"] || 0);
     }
 
-    if (customerRow && customerRow["Free Delivery"] != null) {
-      freeRemaining = Number(customerRow["Free Delivery"] || 0);
+    if (customerRow && customerRow["Free Delivery Remaining"] != null) {
+      freeRemaining = Number(customerRow["Free Delivery Remaining"] || 0);
     } else if (custId) {
       const { data: c2 } = await supabase
         .from("customers")
-        .select('"Free Delivery"')
+        .select('"Free Delivery Remaining"')
         .eq("Customer ID", custId)
         .maybeSingle();
-      if (c2) freeRemaining = Number(c2["Free Delivery"] || 0);
+      if (c2) freeRemaining = Number(c2["Free Delivery Remaining"] || 0);
     }
 
     // محفظتي - من wallet_transactions
@@ -90,24 +93,35 @@ export async function POST(req) {
     const issuerId = process.env.GOOGLE_WALLET_ISSUER_ID || "3388000000023248405";
     const objectId = `${issuerId}.md_loyalty_${cleanPhone}`;
 
+    // متل الكود الاول - من GOOGLE_WALLET_SERVICE_ACCOUNT_JSON - مش GOOGLE_CLIENT_EMAIL لحالو
+    const serviceAccount = JSON.parse(process.env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON || "{}");
     const auth = new GoogleAuth({
       credentials: {
-        client_email: process.env.GOOGLE_CLIENT_EMAIL,
-        private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, "\n"),
+        client_email: serviceAccount.client_email,
+        private_key: serviceAccount.private_key,
       },
       scopes: ["https://www.googleapis.com/auth/wallet_object.issuer"],
     });
     const client = await auth.getClient();
     const token = await client.getAccessToken();
 
+    // متل الكود الاول بالضبط - accountName نص - و loyaltyPoints Free Delivery - و textModules المحفظة و النقاط
     const patchBody = {
+      accountName: customerRow?.["Name"] || "NAME",
       loyaltyPoints: {
-        label: "Points",
-        balance: { string: String(points) },
+        label: "Free Delivery - باقي",
+        balance: { string: String(freeRemaining) },
       },
-      accountName: {
-        value: `Wallet: ${wallet} L.L | Free Delivery: ${freeRemaining}`,
-      },
+      textModulesData: [
+        {
+          header: "المحفظة",
+          body: String(wallet),
+        },
+        {
+          header: "النقاط",
+          body: String(points),
+        },
+      ],
     };
 
     const res = await fetch(
