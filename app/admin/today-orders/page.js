@@ -30,11 +30,10 @@ export default function TodayOrdersPage() {
     setOrders(data || [])
 
     const [cRes, aRes, uRes] = await Promise.all([
-      supabase.from('customers').select('Customer ID, Name'),
-      supabase.from('areas').select('Area ID, ID, Area Name'),
-      supabase.from('users').select('Related ID, Name')
-    ])
-
+  supabase.from('customers').select('*'),
+  supabase.from('areas').select('*'),
+  supabase.from('users').select('*')
+])
     const cMap = {}; cRes.data?.forEach(c => cMap[c['Customer ID']] = c['Name'])
     const aMap = {}; aRes.data?.forEach(a => aMap[a['Area ID'] || a['ID']] = a['Area Name'])
     const dMap = {}; uRes.data?.forEach(u => { if(u['Related ID']) dMap[u['Related ID']] = u['Name'] })
