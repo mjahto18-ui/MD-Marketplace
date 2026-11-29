@@ -538,6 +538,7 @@ export default function Dashboard(){
             <OperationItem label="كشف الابراج - Tower Report" href="/admin/tower-report" icon="🛰️" sub="ID البرج + كشف حساب المطورين + taxi/cart  " />
             <OperationItem label="كشف التجار - Merchant Report" href="/admin/merchant-report" icon="🧾" sub="حساب المتاجر + كشف حساب" />
             <OperationItem label="مسؤولين الابراج" href="/admin/geofence-managers" icon="👤" sub="مسؤولين الابراج - service_type" />
+            <OperationItem label="اعلان Wallet - Google Wallet" href="/admin/wallet-messages" icon="📣" sub="ابعت عرض لكل الكروت - او لزبون واحد" />
            
           </div>
         </section>
