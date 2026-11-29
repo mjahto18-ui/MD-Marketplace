@@ -192,7 +192,7 @@ export default function DriverDashboard(){
           })
           setProductsMap(pmap)
         }
-        const customerIds = [...new Set((data||[]).map(r=> String(r['Costumer ID']||'').trim()).filter(Boolean))]
+        const customerIds = [...new Set((data||[]).map(r=> String(r['customer ID']||'').trim()).filter(Boolean))]
         if(customerIds.length>0){
           const { data: users } = await supabase.from('users').select('*').in('ID', customerIds)
           const umap = {}
@@ -255,7 +255,7 @@ export default function DriverDashboard(){
 
    // اذا الدفع Wallet - خصم من محفظة الزبون قبل التسليم
 if (paymentMethod === 'Wallet') {
-  const custIdForPay = String(selectedOrder?.['Costumer ID'] || '').trim();
+  const custIdForPay = String(selectedOrder?.['customer ID'] || '').trim();
   const amountToDeduct = Number(collected) || Number(selectedOrder?.['Total Amount'] || 0);
   const payRes = await fetch('/api/wallet/deduct', {
     method: 'POST',
@@ -292,7 +292,7 @@ if (paymentMethod === 'Wallet') {
 
    // جديد - تحديث كرت Google Wallet - ما بيوقف التسليم اذا فشل
 try {
-  const custIdForWallet = String(selectedOrder?.['Costumer ID'] || '').trim()
+  const custIdForWallet = String(selectedOrder?.['customer ID'] || '').trim()
   const phoneForWallet = String(selectedOrder?.['Mobile'] || usersMap[custIdForWallet]?.['Mobile'] || usersMap[custIdForWallet]?.['Phone'] || '').trim()
   if (phoneForWallet || custIdForWallet) {
     await fetch('/api/wallet/update', {
@@ -379,7 +379,7 @@ setTimeout(() => { location.reload() }, 800)
           const storeIds = [...new Set(prods.map(p=>String(p['Store ID']).trim()).filter(Boolean))]
           const isPending = r['Delivery Status']==='Pending'
           const isPicked = r['Delivery Status']==='Picked Up' || r['Delivery Status']==='On The Way'
-          const customerId = String(r['Costumer ID']||'').trim()
+          const customerId = String(r['customer ID']||'').trim()
           const customerPhone = r['Mobile'] || usersMap[customerId]?.['Mobile'] || '-'
           const whatsappRaw = usersMap[customerId]?.['WhatsApp Number'] || ''
           let waClean = String(whatsappRaw).replace(/[^0-9]/g,'')
