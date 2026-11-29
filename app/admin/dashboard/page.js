@@ -143,7 +143,7 @@ export default function Dashboard(){
       pendingOrders: orders?.filter(o=>o['Approval Status']==='Pending').length||0,
       activeOrders: orders?.filter(o=>o['Approval Status']==='Active' || o['Approval Status']==='Approved').length||0,
       todayOrders: orders?.filter(o=>String(o['Request Date']||'').startsWith(today)).length||0,
-      cashPending: orders?.filter(o=>o['Cash Status']==='Pending' && o['Final Payment Method']==='Cash').length||0,
+      cashPending: orders?.filter(o=>o['Cash Status']==='Pending' && ['Cash','Wallet'].includes(o['Final Payment Method'])).length||0,
       cashReceived: orders?.filter(o=>o['Cash Status']==='Received').length||0,
       completeOrders: orders?.filter(o=>o['Approval Status']==='Complete Orders').length||0,
       rejectedOrders: orders?.filter(o=>o['Approval Status']==='Rejected').length||0,
