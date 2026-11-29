@@ -139,11 +139,14 @@ const objectId = `${issuerId}.md_loyalty_${cleanCustomerId}`;
       body: String(points),
     },
   ],
-  messages: [{
-    header: 'تجربة - MD-Marketplace',
-    body: 'اذا وصلتك هيدي - يعني التنبيه شغال',
-    messageType: 'TEXT_AND_NOTIFY',
-  }],
+    // بس اذا بعتنا message - من الداشبورد - ابعتو - اذا لأ - ما تبعت شي
+  ...(body.messageTitle ? {
+    messages: [{
+      header: body.messageTitle,
+      body: body.messageBody,
+      messageType: 'TEXT_AND_NOTIFY',
+    }]
+  } : {}),
 };
 
     const res = await fetch(
