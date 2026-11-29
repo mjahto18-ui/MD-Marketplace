@@ -330,7 +330,7 @@ useEffect(() => {
             <p className="text-[#D4AF37] text-[10px]">GOLD</p>
           </div>
 
-          <p className="text-[#D4AF37] text-sm font-bold tracking-widest mt-2">{user?.phone || 'PHONE'}</p>
+          <p className="text-[#D4AF37] text-sm font-bold tracking-widest mt-2">{user?.customerId ? `MD-${user.customerId.slice(-8).toUpperCase()}` : 'PHONE'}</p>
             <p className="text-[#D4AF37]/70 text-xs">{user?.name || 'NAME'}</p>
           
 
@@ -351,7 +351,7 @@ useEffect(() => {
 
                     <button
             onClick={async () => {
-                            const r = await fetch(`/api/wallet/loyalty?phone=${encodeURIComponent(user?.phone)}&debug=1`);
+              const r = await fetch(`/api/wallet/loyalty?debug=1`);
               const d = await r.json();
               console.log('wallet:', d);
                if (d.saveLink || d.saveUrl || d.url) window.open(d.saveLink || d.saveUrl || d.url, '_blank');
