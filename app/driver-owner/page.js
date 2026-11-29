@@ -253,6 +253,22 @@ export default function DriverDashboard(){
 
   console.log('ببعت:', { id: selectedOrder['Request ID'], amt, durationMin })
 
+   // اذا الدفع Wallet - خصم من محفظة الزبون قبل التسليم
+if (paymentMethod === 'Wallet') {
+  const custIdForPay = String(selectedOrder?.['Costumer ID'] || '').trim();
+  const amountToDeduct = Number(collected) || Number(selectedOrder?.['Total Amount'] || 0);
+  const payRes = await fetch('/api/wallet/deduct', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerID: custIdForPay, requestID: selectedOrder?.['Request ID'], amount: amountToDeduct }),
+  }).then(r => r.json()).catch(() => ({ success: false }));
+  if (!payRes.success) {
+    setDebug(`❌ فشل خصم المحفظة: ${payRes.error || 'رصيد غير كافي'}`);
+    alert(`ما انخصم من المحفظة: ${payRes.error || 'رصيد غير كافي - خذ كاش'}`);
+    return;
+  }
+}
+
   const { data, error } = await supabase.from('order_requuest').update({
     'Delivery Status':'Delivered',
     'Delivered At': now.toISOString(),
@@ -513,10 +529,17 @@ setTimeout(() => { location.reload() }, 800)
               <div style={{marginTop:6}}><b>المبلغ المستحق:</b> <span style={{fontWeight:900, fontSize:16}}>{formatLBP(selectedOrder?.['Total Amount']||'0')}</span></div>
               {selectedOrder && timers[selectedOrder['Request ID']]>0 && <div style={{marginTop:8, background:'#dcfce7', padding:6, borderRadius:6, textAlign:'center', fontWeight:900}}>⏱ المتبقي: {formatTimer(timers[selectedOrder['Request ID']])}</div>}
             </div>
-            <select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} style={{width:'100%', padding:10, borderRadius:8, border:'1px solid #ccc', marginTop:12}}>
-              <option value="Cash">Cash</option>
-              <option value="Wish Money">Wish Money</option>
-            </select>
+            <select value={paymentMethod} onChange={e=>{
+  const v = e.target.value;
+  setPaymentMethod(v);
+  if (v === 'Wallet' && selectedOrder?.['Total Amount']) {
+    setCollected(String(selectedOrder['Total Amount']));
+  }
+}} style={{width:'100%', padding:10, borderRadius:8, border:'1px solid #ccc', marginTop:12}}>
+  <option value="Cash">Cash</option>
+  <option value="Wish Money">Wish Money</option>
+  <option value="Wallet">Wallet - Customer</option>
+</select>
             <input placeholder="كم استلمت" value={collected} onChange={e=>setCollected(e.target.value)} style={{width:'100%', marginTop:10, padding:10, borderRadius:8, border:'2px solid #111', fontWeight:900, boxSizing:'border-box'}}/>
             <textarea placeholder="ملاحظات" value={driverNote} onChange={e=>setDriverNote(e.target.value)} style={{width:'100%', marginTop:8, padding:10, borderRadius:8, border:'1px solid #ccc', minHeight:60, boxSizing:'border-box'}}/>
             <button onClick={confirmDelivery} style={{marginTop:12, width:'100%', background:'#111', color:'white', padding:12, borderRadius:10, fontWeight:900, border:'none'}}>موافق - {selectedOrder?.['Pickup At']? `${Math.ceil((new Date() - new Date(selectedOrder['Pickup At']))/60000)} دقيقة` : ''}</button>
