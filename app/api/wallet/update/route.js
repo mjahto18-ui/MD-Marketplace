@@ -59,9 +59,24 @@ export async function POST(req) {
       points = Number(rewardRow?.["Bonus Balance"] || 0);
     }
 
-    if (customerRow && customerRow["Free Delivery Remaining"] != null) {
-      freeRemaining = Number(customerRow["Free Delivery Remaining"] || 0);
-    } else if (custId) {
+    // اذا اجا customerID بس - بلا تلفون - من السكان - جيب customerRow
+if (!customerRow && custId) {
+  const { data: c0 } = await supabase
+    .from("customers")
+    .select('"Customer ID", "Name", "Mobile", "Free Delivery Remaining"')
+    .eq("Customer ID", custId)
+    .maybeSingle();
+  customerRow = c0;
+  if (c0?.["Mobile"] && !cleanPhone) {
+    cleanPhone = String(c0["Mobile"]).replace(/\D/g, "");
+    if (cleanPhone.startsWith("961") && cleanPhone.length === 11) cleanPhone = "0" + cleanPhone.slice(3);
+    if (cleanPhone.length === 8) cleanPhone = "0" + cleanPhone;
+  }
+}
+
+if (customerRow && customerRow["Free Delivery Remaining"] != null) {
+  freeRemaining = Number(customerRow["Free Delivery Remaining"] || 0);
+} else if (custId) {
       const { data: c2 } = await supabase
         .from("customers")
         .select('"Free Delivery Remaining"')
@@ -89,9 +104,11 @@ export async function POST(req) {
       wallet = Number(walletRow?.["Balance After"] || 0);
     }
 
-    // 3 - ابعت لـ Google - تحديث نفس الكرت
-    const issuerId = process.env.GOOGLE_WALLET_ISSUER_ID || "3388000000023248405";
-    const objectId = `${issuerId}.md_loyalty_${cleanPhone}`;
+    
+    // 3 - ابعت لـ Google - تحديث نفس الكرت - على Customer ID - متل Create
+const issuerId = process.env.GOOGLE_WALLET_ISSUER_ID || "3388000000023248405";
+const cleanCustomerId = String(custId).replace(/[^a-zA-Z0-9._-]/g, '');
+const objectId = `${issuerId}.md_loyalty_${cleanCustomerId}`;
 
     // متل الكود الاول - من GOOGLE_WALLET_SERVICE_ACCOUNT_JSON - مش GOOGLE_CLIENT_EMAIL لحالو
     const serviceAccount = JSON.parse(process.env.GOOGLE_WALLET_SERVICE_ACCOUNT_JSON || "{}");
