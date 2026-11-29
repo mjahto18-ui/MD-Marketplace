@@ -20,7 +20,7 @@ export default function CashPendingPage() {
     const { data } = await supabase
    .from('order_requuest')
    .select('*')
-   .eq('Final Payment Method', 'Cash')
+   in('Final Payment Method', ['Cash', 'Wallet'])
    .eq('Cash Status', 'Pending')
    .order('Request Date', { ascending: false })
 
