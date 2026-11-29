@@ -124,22 +124,27 @@ const objectId = `${issuerId}.md_loyalty_${cleanCustomerId}`;
 
     // متل الكود الاول بالضبط - accountName نص - و loyaltyPoints Free Delivery - و textModules المحفظة و النقاط
     const patchBody = {
-      accountName: customerRow?.["Name"] || "NAME",
-      loyaltyPoints: {
-        label: "Free Delivery - باقي",
-        balance: { string: String(freeRemaining) },
-      },
-      textModulesData: [
-        {
-          header: "المحفظة",
-          body: String(wallet),
-        },
-        {
-          header: "النقاط",
-          body: String(points),
-        },
-      ],
-    };
+  accountName: customerRow?.["Name"] || "NAME",
+  loyaltyPoints: {
+    label: "Free Delivery - باقي",
+    balance: { string: String(freeRemaining) },
+  },
+  textModulesData: [
+    {
+      header: "المحفظة",
+      body: String(wallet),
+    },
+    {
+      header: "النقاط",
+      body: String(points),
+    },
+  ],
+  messages: [{
+    header: 'تجربة - MD-Marketplace',
+    body: 'اذا وصلتك هيدي - يعني التنبيه شغال',
+    messageType: 'TEXT_AND_NOTIFY',
+  }],
+};
 
     const res = await fetch(
       `https://walletobjects.googleapis.com/walletobjects/v1/loyaltyObject/${objectId}`,
