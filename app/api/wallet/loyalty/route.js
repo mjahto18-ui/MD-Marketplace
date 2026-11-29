@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import jwt from 'jsonwebtoken';
 import { createClient } from '@supabase/supabase-js';
 
@@ -22,19 +23,36 @@ export async function GET(request) {
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
     );
 
-    // --- جيب رقم التلفون - من الرابط - ?phone= ---
-    const url = new URL(request.url);
-    const phone = url.searchParams.get('phone') || '03177653';
+    // --- جيب رقم التلفون - من Session - مش من الرابط ---
+const url = new URL(request.url);
+const cookieStore = await cookies();
+const session = cookieStore.get('session');
+if (!session) {
+  return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
+}
+let phone = "";
+try {
+  phone = String(JSON.parse(session.value).phone || "").trim();
+} catch (e) {
+  return NextResponse.json({ error: 'Bad session' }, { status: 401 });
+}
+if (!phone) {
+  return NextResponse.json({ error: 'No phone in session' }, { status: 401 });
+}
+const phoneNoZero = phone.replace(/^0+/, '');
 
     // --- جيب الزبون - من customers - بـ Mobile ---
     const { data: customer } = await supabase
-      .from('customers')
-      .select('"Customer ID", "Name", "Mobile", "Free Delivery Remaining"')
-      .eq('Mobile', phone)
-      .maybeSingle();
+  .from('customers')
+  .select('"Customer ID", "Name", "Mobile", "Free Delivery Remaining"')
+  .or(`Mobile.eq.${phone},Mobile.eq.${phoneNoZero}`)
+  .maybeSingle();
 
     const custId = customer?.["Customer ID"] || '';
-    const custName = customer?.["Name"] || 'Mouhamad Jahto';
+    if (!custId) {
+  return NextResponse.json({ error: 'Customer not found' }, { status: 404 });
+}
+const custName = customer?.["Name"] || 'NAME';
     const freeRemaining = customer?.["Free Delivery Remaining"] || '5';
 
     // --- جيب User ID - من users - بـ Customer ID ---
@@ -108,13 +126,14 @@ export async function GET(request) {
       });
 
     // --- الاوبجكت - Loyalty - متل المصرف - بس الضروري ---
-    const cleanPhone = String(phone).replace(/\D/g, '');
-    const loyaltyObject = {
-      id: issuerId + '.md_loyalty_' + cleanPhone,
-      classId: issuerId + '.md_loyalty1',
-      state: 'active',
-      accountName: custName,
-      accountId: phone,
+    // --- الاوبجكت - Loyalty - متل المصرف - بس الضروري ---
+const cleanCustomerId = String(custId).replace(/[^a-zA-Z0-9._-]/g, '');
+const loyaltyObject = {
+  id: issuerId + '.md_loyalty_' + cleanCustomerId,
+  classId: issuerId + '.md_loyalty1',
+  state: 'active',
+  accountName: custName,
+  accountId: String(custId),
       loyaltyPoints: {
         label: 'Free Delivery - باقي',
         balance: {
@@ -132,9 +151,9 @@ export async function GET(request) {
         },
       ],
       barcode: {
-        type: 'qrCode',
-        value: 'MD-' + phone,
-      },
+  type: 'qrCode',
+  value: 'MD-' + String(custId),
+},
       locations: locations,
       notifyPreference: 'NOTIFY_ON_ENTRY',
       messages: [{
@@ -166,7 +185,7 @@ try {
 } catch (e) {}
 
     if (url.searchParams.get('debug') === '1') {
-      return NextResponse.json({ saveLink, storesCount: locations.length, messagesCount: (msgs || []).length, custName, phone, wallet, points, freeRemaining });
+      return NextResponse.json({ saveLink, storesCount: locations.length, messagesCount: (msgs || []).length, custName, phone, customerId: custId, objectId: loyaltyObject.id, barcode: 'MD-' + String(custId), wallet, points, freeRemaining });
     }
 
     return NextResponse.redirect(saveLink);
