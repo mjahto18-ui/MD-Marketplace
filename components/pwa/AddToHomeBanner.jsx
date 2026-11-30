@@ -1,69 +1,153 @@
-"use client"
-import { useEffect, useState } from "react"
+"use client";
+import { useEffect, useState } from "react";
 
-export default function AddToHomeBanner(){
-  const [show, setShow] = useState(false)
-  const [isIOS, setIsIOS] = useState(false)
-  const [deferred, setDeferred] = useState(null)
+export default function AddToHomeBanner() {
+  const [show, setShow] = useState(false);
+  const [isIOS, setIsIOS] = useState(false);
+  const [isSafari, setIsSafari] = useState(true);
+  const [deferred, setDeferred] = useState(null);
 
-  useEffect(()=>{
-    const ua = window.navigator.userAgent
-    const iOS = /iPhone|iPad|iPod/.test(ua)
-    setIsIOS(iOS)
+  useEffect(() => {
+    const ua = window.navigator.userAgent;
+    const iOS = /iPhone|iPad|iPod/.test(ua);
+    setIsIOS(iOS);
 
-    // اذا هو PWA أصلاً (محطوط عالواجهة) لا تطلع البنر
-    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone
-    if(isStandalone) return
+    // فحص إذا فاتح من Safari أو من متصفح تاني (Chrome / WhatsApp / Instagram)
+    const safariCheck = /Safari/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|FBAN|FBAV|Instagram/.test(ua);
+    setIsSafari(safariCheck);
 
-    // Android - خزن الحدث
-    window.addEventListener('beforeinstallprompt', (e)=>{
-      e.preventDefault()
-      setDeferred(e)
-      setShow(true)
-    })
+    // إذا التطبيق مثبّت أصلاً على الشاشة الرئيسية، لا تظهر شي
+    const isStandalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      window.navigator.standalone;
+    if (isStandalone) return;
 
-    // iOS - طلع البنر بعد 3 ثواني بس مرة وحدة
-    if(iOS &&!localStorage.getItem('pwa_dismissed')){
-      setTimeout(()=> setShow(true), 3000)
+    // Android
+    const handlePrompt = (e) => {
+      e.preventDefault();
+      setDeferred(e);
+      setShow(true);
+    };
+    window.addEventListener("beforeinstallprompt", handlePrompt);
+
+    // فحص آخر مرة سكر فيها البانر (يرجع يطلع بعد 24 ساعة)
+    const dismissedAt = localStorage.getItem("pwa_dismissed_at");
+    const canShowAgain = !dismissedAt || Date.now() - Number(dismissedAt) > 24 * 60 * 60 * 1000;
+
+    // iOS + Android - اذا ما اجا الحدث - طلع البنر بعد 2 ثانية - مشان ما يضل مخفي
+    let timer = null;
+    if (canShowAgain) {
+      timer = setTimeout(() => setShow(true), 2000);
     }
-  },[])
 
-  if(!show) return null
+    return () => {
+      if (timer) clearTimeout(timer);
+      window.removeEventListener("beforeinstallprompt", handlePrompt);
+    };
+  }, []);
+
+  const dismiss = () => {
+    setShow(false);
+    localStorage.setItem("pwa_dismissed_at", String(Date.now()));
+  };
+
+  if (!show) return null;
 
   return (
-    <div className="fixed bottom-0 inset-x-0 z-[9999] p-4 animate-in slide-in-from-bottom">
-      <div className="bg-[#0F0F0F] border border-[#FFD700]/30 rounded- p-5 max-w- mx-auto shadow-2xl">
+    <div className="fixed bottom-4 inset-x-0 z-[9999] px-4" dir="rtl">
+      <div className="relative bg-[#0F0F0F] border-2 border-[#FFD700]/50 rounded-3xl p-5 max-w-md mx-auto shadow-[0_20px_50px_rgba(0,0,0,0.85)]">
         <div className="flex justify-between items-start gap-3">
-          <div className="flex gap-3">
-            <img src="/logo.png" className="w-12 h-12 rounded-2xl border border-[#FFD700]/20" />
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo.png"
+              alt="MD-Marketplace"
+              className="w-12 h-12 rounded-2xl border border-[#FFD700]/30 object-contain bg-white p-1"
+            />
             <div className="text-right">
-              <div className="text-white font-black text-">ثبّت MD-Marketplace</div>
-              <div className="text-white/60 text- mt-1">
+              <div className="text-white font-black text-base">
+                📲 ثبّت تطبيق MD-Marketplace
+              </div>
+              <div className="text-white/70 text-xs mt-0.5">
                 {isIOS
-                 ? "لتصلك الإشعارات حتى لو الموقع مسكر"
-                  : "توصيل أسرع + إشعارات "}
+                  ? "ليفتح بلمسة وحدة وتوصلك الإشعارات فوراً حتى لو الموقع مسكر"
+                  : "توصيل أسرع + إشعارات فورية حتى لو الموقع مسكر"}
               </div>
             </div>
           </div>
-          <button onClick={()=>{ setShow(false); localStorage.setItem('pwa_dismissed','1') }} className="text-white/40">✕</button>
+          <button
+            onClick={dismiss}
+            className="text-white/50 hover:text-white bg-white/10 w-7 h-7 rounded-full flex items-center justify-center text-xs"
+          >
+            ✕
+          </button>
         </div>
 
-        {isIOS? (
-          <div className="mt-4 bg-white/[0.06] rounded-2xl p-3 text- text-white/80 leading-relaxed">
-            <div className="flex items-center gap-2">١. كبسة زر <span className="bg-white/20 px-2 py-0.5 rounded">مشاركة ⎙</span> تحت</div>
-            <div className="flex items-center gap-2 mt-2">٢. ثم كبسة <span className="bg-[#FFD700] text-black px-2 py-0.5 rounded font-bold">إضافة إلى الشاشة الرئيسية +</span></div>
-          </div>
-        ) : (
+        {isIOS ? (
+          !isSafari ? (
+            // إذا فاتح من واتساب أو كروم عالآيفون
+            <div className="mt-4 bg-amber-500/20 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-200 leading-relaxed">
+              ⚠ أنت فاتح من متصفح داخلي. لتثبيت التطبيق على الآيفون:
+              <div className="font-bold text-white mt-1">
+                اكبس على أيقونة البوصلة 🧭 تحت لفتحه في Safari أولاً.
+              </div>
+            </div>
+          ) : (
+            // إذا فاتح من Safari
+            <>
+              <div className="mt-4 bg-white/[0.08] border border-white/10 rounded-2xl p-3.5 text-xs text-white/90 space-y-2.5">
+                <div className="flex items-center gap-2">
+                  <span className="bg-[#FFD700] text-black w-5 h-5 rounded-full flex items-center justify-center font-black shrink-0">
+                    1
+                  </span>
+                  <span>اكبس على زر المشاركة تحت بالنص</span>
+                  <span className="inline-flex items-center justify-center bg-blue-500/20 border border-blue-400/40 text-blue-300 px-2 py-0.5 rounded-lg font-bold"[STRIPPED 37 bytes]"w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.2" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+                    </svg>
+                  </span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <span className="bg-[#FFD700] text-black w-5 h-5 rounded-full flex items-center justify-center font-black shrink-0">
+                    2
+                  </span>
+                  <span>
+                    انزل لتحت واكبس{" "}
+                    <span className="bg-[#FFD700] text-black px-2 py-0.5 rounded-md font-black">
+                      Add to Home Screen +
+                    </span>
+                  </span>
+                </div>
+              </div>
+
+              {/* سهم متحرك بيأشر لتحت مباشرة على زر Share بمتصفح Safari */}
+              <div className="flex justify-center mt-2 -mb-7">
+                <div className="animate-bounce bg-[#FFD700] text-black w-8 h-8 rounded-full flex items-center justify-center font-black shadow-lg text-lg">
+                  ↓
+                </div>
+              </div>
+            </>
+          )
+        ) : deferred ? (
+          // إذا المتصفح أعطانا زر التثبيت المباشر
           <button
-            onClick={async()=>{
-              if(deferred){ deferred.prompt(); const r = await deferred.userChoice; setShow(false) }
+            onClick={async () => {
+              deferred.prompt();
+              await deferred.userChoice;
+              setShow(false);
             }}
-            className="mt-4 w-full h-12 bg-[#FFD700] text-black rounded-2xl font-black text-"
+            className="mt-4 w-full h-12 bg-[#FFD700] text-black rounded-2xl font-black text-sm shadow-lg active:scale-95 transition"
           >
-            ثبّت الآن  
+            ثبّت التطبيق الآن ⚡
           </button>
+        ) : (
+          // إذا فاتح من متصفح ما بيدعم التثبيت المباشر (مثل واتساب أو فيسبوك)
+          <div className="mt-4 bg-white/[0.08] border border-white/10 rounded-2xl p-3 text-xs text-white/90">
+            1. اكبس على الثلاث نقاط <span className="font-bold text-[#FFD700]">⋮</span> فوق عالزاوية.
+            <br />
+            2. اختر <span className="font-bold text-[#FFD700]">Install app</span> أو <span className="font-bold text-[#FFD700]">Add to Home screen</span>.
+          </div>
         )}
       </div>
     </div>
-  )
+  );
 }
