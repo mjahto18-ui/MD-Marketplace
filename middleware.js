@@ -200,27 +200,11 @@ try {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
-    if (session) {
-
-      try {
-
-        let data;
-
-        try {
-          data = JSON.parse(session.value);
-        } catch {
-          data = JSON.parse(decodeURIComponent(session.value));
-        }
-
-        const accepted = String(data.AcceptedTerms || data.acceptedTerms || "TRUE").toUpperCase();
-
-        if (accepted !== "TRUE" && pathname !== '/terms-approval') {
-          return NextResponse.redirect(new URL('/terms-approval', request.url));
-        }
-
-      } catch {
-        return NextResponse.next();
-      }
+        if (session) {
+      // جديد - Middleware ما بقا بيقرا AcceptedTerms من Cookie
+      // الـ Cookie هلق فيه sessionId بس - و الفحص الحقيقي بيصير بـ /api/me و بـ lib/auth.js
+      // هون بس منخلي المستخدم يمر - و /api/me هو يلي بيقرر اذا فايت او زائر
+      return NextResponse.next();
     }
   }
 
