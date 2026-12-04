@@ -2,6 +2,7 @@ export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { getSupabase as getSupabaseLib } from "@/lib/supabase";
 import { cookies } from 'next/headers';
+import { randomUUID } from "crypto";
 
 function getSupabase() {
   return getSupabaseLib();
@@ -64,13 +65,27 @@ export async function POST(req) {
       const cookieStore = await cookies();
       cookieStore.delete('md_guest');
 
-      const acceptedTermsValue = String(user['AcceptedTerms'] || "").toUpperCase().trim();
+            const acceptedTermsValue = String(user['AcceptedTerms'] || "").toUpperCase().trim();
+
+      // جديد - توليد الجلسة - السيرفر هو يلي بيولدا
+      const sessionId = randomUUID();
+      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+
+      const { error: sessionError } = await supabase.from('sessions').insert({
+        id: sessionId,
+        user_id: user['User ID'],
+        type: 'customer',
+        expires_at: expiresAt,
+        created_at: new Date().toISOString(),
+      });
+
+      if (sessionError) {
+        console.error("Login customer session error:", sessionError.message);
+        return NextResponse.json({ success: false, message: "خطأ في إنشاء الجلسة - حاول مرة تانية" }, { status: 500 });
+      }
 
       cookieStore.set('session', JSON.stringify({
-        customerId: user['Customer ID'],
-        name: user['Name'],
-        phone: phoneStr,
-        AcceptedTerms: acceptedTermsValue,
+        sessionId: sessionId,
       }), {
         httpOnly: true,
         secure: process.env.NODE_ENV === 'production',
