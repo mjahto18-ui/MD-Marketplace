@@ -2,7 +2,7 @@
   "name": "MD-Marketplace",
   "short_name": "MD Market",
   "description": "منظومة الخدمات الرقمية المتكاملة في لبنان",
-  "start_url": "/shop",
+  "start_url": "/",
   "display": "standalone",
   "background_color": "#0F0F0F",
   "theme_color": "#0F0F0F",
