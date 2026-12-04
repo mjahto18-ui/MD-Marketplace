@@ -200,10 +200,26 @@ try {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
-        if (session) {
-      // جديد - Middleware ما بقا بيقرا AcceptedTerms من Cookie
-      // الـ Cookie هلق فيه sessionId بس - و الفحص الحقيقي بيصير بـ /api/me و بـ lib/auth.js
-      // هون بس منخلي المستخدم يمر - و /api/me هو يلي بيقرر اذا فايت او زائر
+           if (session) {
+      // جديد - Middleware بيسأل /api/me عن AcceptedTerms من Supabase - مش من Cookie
+      try {
+        const meRes = await fetch(`${request.nextUrl.origin}/api/me`, {
+          headers: {
+            cookie: request.headers.get("cookie") || "",
+          },
+          cache: "no-store",
+        });
+
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          const accepted = String(meData?.user?.AcceptedTerms || "FALSE").toUpperCase().trim();
+          if (accepted !== "TRUE" && pathname !== "/terms-approval") {
+            return NextResponse.redirect(new URL("/terms-approval", request.url));
+          }
+        }
+      } catch {
+        // اذا فشل الفحص منكمل عادي - و /api/me هو يلي بيقرر بعدين
+      }
       return NextResponse.next();
     }
   }
