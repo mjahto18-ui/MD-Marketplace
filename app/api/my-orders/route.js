@@ -5,11 +5,31 @@ export const runtime = "nodejs";
 
 import { NextResponse } from "next/server";
 import { getSupabase } from "@/lib/supabase";
+import { getCustomer } from "@/lib/auth";
 
 export async function GET(req) {
   try {
-    const customerID = req.nextUrl.searchParams.get("customerID");
-    if (!customerID) {
+    const customer = await getCustomer();
+    if (!customer) {
+      return NextResponse.json({ success: false, orders: [], message: "Not logged in" }, {
+        status: 401,
+        headers: { 'Cache-Control': 'no-store' }
+      });
+    }
+
+    const myCustomerId = String(customer["Customer ID"] || customer.customerId || "").trim();
+    const requestedId = String(req.nextUrl.searchParams.get("customerID") || myCustomerId).trim();
+
+    // اذا طلب customerID غير تبعو - منمنعو
+    if (requestedId && myCustomerId && requestedId !== myCustomerId) {
+      return NextResponse.json({ success: false, orders: [], message: "Not allowed" }, {
+        status: 403,
+        headers: { 'Cache-Control': 'no-store' }
+      });
+    }
+
+    const custId = myCustomerId;
+    if (!custId) {
       return NextResponse.json({ success: true, orders: [] }, {
         headers: {
           'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
@@ -20,7 +40,6 @@ export async function GET(req) {
     }
 
     const supabase = getSupabase();
-    const custId = String(customerID).trim();
 
     const { data: rows, error } = await supabase
       .from('order_requuest')
