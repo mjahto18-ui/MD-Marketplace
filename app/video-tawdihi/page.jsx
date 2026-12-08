@@ -23,7 +23,7 @@ const VIDEOS = [
   // --- للزبون ---
   { id: "login-customer", group: "customer", title: "تسجيل دخول عميل", desc: "كيف تسجل دخول كعميل خطوة بخطوة", youtubeId: "", duration: "" },
   { id: "special-order", group: "customer", title: "انشاء طلب خاص", desc: "كيف تنشئ طلب خاص من الموقع", youtubeId: "", duration: "" },
-  { id: "track-order", group: "customer", title: "متابعة الطلب", desc: "كيف تتابع طلبك وين صار", youtubeId: "https://www.youtube.com/watch?v=4w6lAfg2rRY", duration: "00:38" },
+  { id: "track-order", group: "customer", title: "متابعة الطلب", desc: "كيف تتابع طلبك وين صار", youtubeId: "4w6lAfg2rRY", duration: "00:38" },
   { id: "check-balance", group: "customer", title: "تحقق الرصيد", desc: "كيف تشوف رصيدك ومحفظتك", youtubeId: "", duration: "" },
   { id: "donate", group: "customer", title: "تبرع", desc: "كيف تتبرع من داخل الموقع", youtubeId: "", duration: "" },
   { id: "pay-wallet", group: "customer", title: "دفع بالمحفظة", desc: "كيف تدفع باستعمال المحفظة", youtubeId: "", duration: "" },
