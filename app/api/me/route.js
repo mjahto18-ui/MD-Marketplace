@@ -8,24 +8,24 @@ function getSupabase() {
 }
 
 export async function GET() {
-  const cookieStore = await cookies();
-  const session = cookieStore.get('session');
+    const { getCustomer } = await import("@/lib/auth");
+  const authUser = await getCustomer();
 
-  if (!session) {
+  if (!authUser) {
     return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
   }
 
   try {
-    const { phone } = JSON.parse(session.value);
-    const phoneStr = String(phone).trim();
-    const phoneNoZero = phoneStr.replace(/^0+/, '');
     const supabase = getSupabase();
+    const userId = authUser["User ID"];
+    const phoneStr = String(authUser["Mobile"] || "").trim();
+    const phoneNoZero = phoneStr.replace(/^0+/, '');
 
     // 1. FIXED - بلا select('*') - eq + Index دغري
     const USER_COLS = '"User ID", "Customer ID", Name, Mobile, Role, Email, Status, "AcceptedTerms", taxi';
-    const { data: userRows, error: userErr } = await supabase.from('users')
+        const { data: userRows, error: userErr } = await supabase.from('users')
       .select(USER_COLS)
-      .or(`Mobile.eq.${phoneStr},Mobile.eq.${phoneNoZero}`)
+      .eq("User ID", userId)
       .limit(1);
 
     if (userErr) console.error("me users error:", userErr.message);
@@ -37,9 +37,9 @@ export async function GET() {
 
     // 2. FIXED - بلا select('*') - eq + Index
     const CUSTOMER_COLS = '"Customer ID", Area, Adress, "Current Latitude", "Registration Latitude", "Current Longtitude", "Registration Longitude", "Free Delivery Remaining", "Last Location Update", Mobile';
-    const { data: customerRows, error: custErr } = await supabase.from('customers')
+        const { data: customerRows, error: custErr } = await supabase.from('customers')
       .select(CUSTOMER_COLS)
-      .or(`Mobile.eq.${phoneStr},Mobile.eq.${phoneNoZero}`)
+      .eq("Mobile", phoneStr)
       .limit(1);
 
     if (custErr) console.error("me customers error:", custErr.message);

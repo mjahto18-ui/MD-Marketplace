@@ -65,8 +65,15 @@ export const metadata = {
     },
   },
 
-  alternates: {
+    alternates: {
     canonical: "https://www.md-marketplace.store/",
+  },
+
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: "black-translucent",
+    title: "MD Marketplace",
   },
 };
 

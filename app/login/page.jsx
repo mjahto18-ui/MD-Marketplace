@@ -133,6 +133,10 @@ export default function LoginPage() {
             <button onClick={handleWhatsApp} className="w-full glass rounded-3xl p-5 flex items-center justify-between hover:bg-white/10 transition-all group">
               <div className="flex items-center gap-4"><div className="w-14 h-14 bg-gradient-to-br from-green-600 to-green-800 rounded-2xl flex items-center justify-center"><MessageCircle className="w-7 h-7 text-white" /></div><div className="text-right"><div className="text-white font-bold text-lg">راسلنا</div><div className="text-purple-200 text-sm">تواصل معنا لأي استفسار أو مساعدة</div></div></div><ChevronRight className="w-6 h-6 text-white/50 group-hover:text-white transition-all" />
             </button>
+            <button onClick={() => { window.location.href = "/video-tawdihi"; }} className="w-full glass rounded-3xl p-5 flex items-center justify-center gap-2 text-white font-semibold hover:bg-white/10 transition-all">
+             <span className="w-9 h-9 bg-[#C9A227] rounded-full flex items-center justify-center text-lg">▶</span>
+              شاهد فيديو توضيحي
+            </button>
           </div>
           <div className="flex items-center justify-center gap-6 mt-8 text-purple-200 text-sm">
             <div className="flex items-center gap-1"><Shield className="w-4 h-4" /><span>تسوق آمن</span></div>
@@ -159,6 +163,16 @@ export default function LoginPage() {
               <div><label className="text-purple-200 text-sm mb-2 block">رقم الهاتف</label><div className="relative"><Phone className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-300" /><input name="phone" type="tel" value={form.phone} onChange={handleChange} placeholder="مثال: 71 123 456" className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pr-12 pl-4 text-white placeholder-purple-300/50 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" required /></div></div>
               <div><label className="text-purple-200 text-sm mb-2 block">رمز الدخول (PIN)</label><div className="relative"><Lock className="absolute right-4 top-1/2 -translate-y-1/2 w-5 h-5 text-purple-300" /><input name="pin" type="password" value={form.pin} onChange={handleChange} placeholder="أدخل رمز الدخول الخاص بك" className="w-full bg-white/5 border border-white/10 rounded-2xl py-4 pr-12 pl-4 text-white placeholder-purple-300/50 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent" required /></div></div>
               <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold py-4 rounded-2xl hover:shadow-lg hover:shadow-purple-500/50 transition-all disabled:opacity-50">{loading? "جاري الدخول..." : "تسجيل الدخول"}</button>
+
+{/* هل تواجه صعوبة؟ */}
+<div className="text-center pt-1">
+  <p className="text-purple-200 text-sm mb-2">هل تواجه صعوبة؟</p>
+  <button type="button" onClick={handleWhatsApp} className="w-full bg-[#25D366]/15 border border-[#25D366]/30 text-white font-semibold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-[#25D366]/25 transition-all">
+    <MessageCircle className="w-5 h-5 text-[#25D366]" />
+    راسلنا على واتساب
+  </button>
+</div>
+
               {msg && (<div className={`text-center p-3 rounded-xl text-sm ${msg.includes("نجاح")? "bg-green-500/20 text-green-200" : "bg-red-500/20 text-red-200"}`}>{msg}</div>)}
               <div className="text-center text-purple-200 text-sm pt-2">أو</div>
               <button type="button" onClick={() => setView("register")} className="w-full text-pink-400 hover:text-pink-300 font-semibold">ليس لديك حساب؟ تسجيل جديد</button>
@@ -215,7 +229,17 @@ export default function LoginPage() {
                 <p className="text-purple-200 text-xs">سيتم طلب موقعك عند الضغط على "إرسال طلب الانضمام" لتأكيد عنوانك</p>
               </div>
               <button type="submit" disabled={loading} className="w-full bg-gradient-to-r from-pink-500 to-purple-600 text-white font-bold py-4 rounded-2xl hover:shadow-lg hover:shadow-purple-500/50 transition-all disabled:opacity-50 disabled:cursor-not-allowed">{loading? "جاري الإرسال..." : "إرسال طلب الانضمام"}</button>
-              {msg && (<div className={`text-center p-3 rounded-xl text-sm ${msg.includes("نجاح")? "bg-green-500/20 text-green-200" : "bg-red-500/20 text-red-200"}`}>{msg}</div>)}
+
+{/* هل تواجه صعوبة؟ */}
+<div className="text-center pt-1">
+  <p className="text-purple-200 text-sm mb-2">هل تواجه صعوبة؟</p>
+  <button type="button" onClick={handleWhatsApp} className="w-full bg-[#25D366]/15 border border-[#25D366]/30 text-white font-semibold py-3 rounded-2xl flex items-center justify-center gap-2 hover:bg-[#25D366]/25 transition-all">
+    <MessageCircle className="w-5 h-5 text-[#25D366]" />
+    راسلنا على واتساب
+  </button>
+</div>
+
+{msg && (<div className={`text-center p-3 rounded-xl text-sm ${msg.includes("نجاح")? "bg-green-500/20 text-green-200" : "bg-red-500/20 text-red-200"}`}>{msg}</div>)}
               <p className="text-center text-purple-300 text-xs">سيتم مراجعة طلبك خلال وقت قصير</p>
             </form>
           </div>

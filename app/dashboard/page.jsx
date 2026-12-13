@@ -321,6 +321,49 @@ useEffect(() => {
             </div>
           )}
         </div>
+              
+
+        {/* --- كرت MD-Marketplace - اسود - نفس الكرت الحقيقي --- */}
+          <div className="rounded-xl p-3 border border-[#D4AF37]/40" style={{ background: '#000000' }}>
+          <div className="flex justify-between items-center">
+            <p className="text-[#D4AF37] font-bold text-xs">MD-Marketplace</p>
+            <p className="text-[#D4AF37] text-[10px]">GOLD</p>
+          </div>
+
+          <p className="text-[#D4AF37] text-sm font-bold tracking-widest mt-2">{user?.customerId ? `MD-${user.customerId.slice(-8).toUpperCase()}` : 'PHONE'}</p>
+            <p className="text-[#D4AF37]/70 text-xs">{user?.name || 'NAME'}</p>
+          
+
+          <div className="grid grid-cols-3 gap-2 mt-3 text-center">
+            <div>
+              <p className="text-[#D4AF37]/70 text-xs">Wallet</p>
+              <p className="text-white font-bold">{Number(balance.wallet).toLocaleString()}</p>
+            </div>
+            <div>
+              <p className="text-[#D4AF37]/70 text-xs">Points</p>
+              <p className="text-white font-bold">{balance.points}</p>
+            </div>
+            <div>
+              <p className="text-[#D4AF37]/70 text-xs">Free Delivery</p>
+              <p className="text-white font-bold">{user?.freeDeliveries || 0}</p>
+            </div>
+          </div>
+
+                    <button
+            onClick={async () => {
+              const r = await fetch(`/api/wallet/loyalty?debug=1`);
+              const d = await r.json();
+              console.log('wallet:', d);
+               if (d.saveLink || d.saveUrl || d.url) window.open(d.saveLink || d.saveUrl || d.url, '_blank');
+              else alert('ما اشتغل: ' + JSON.stringify(d));
+            }}
+            className="w-full mt-3 bg-[#D4AF37] text-black py-2 rounded-lg font-black text-xs"
+          >
+            Add To Google Wallet
+          </button>
+        </div>
+
+       
 
         <div className="grid grid-cols-2 gap-3">
           <div className="bg-gradient-to-br from-blue-500/20 to-cyan-500/20 backdrop-blur-xl border border-blue-500/20 rounded-2xl p-4">

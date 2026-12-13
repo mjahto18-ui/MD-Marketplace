@@ -67,7 +67,8 @@ try {
     if (
       pathname.startsWith('/admin/tower-dashboard') ||
       pathname.startsWith('/admin/active-orders') ||
-      pathname.startsWith('/admin/invite-codes') // هيدا اللي زدناه
+      pathname.startsWith('/admin/invite-codes') || // هيدا اللي زدناه
+      pathname.startsWith('/admin/tower/cash-pending') // هيدا الجديد - مشان الكاش بندينغ
     ) {
       return NextResponse.next();
     }
@@ -199,27 +200,27 @@ try {
       return NextResponse.redirect(new URL('/login', request.url));
     }
 
-    if (session) {
-
+           if (session) {
+      // جديد - Middleware بيسأل /api/me عن AcceptedTerms من Supabase - مش من Cookie
       try {
+        const meRes = await fetch(`${request.nextUrl.origin}/api/me`, {
+          headers: {
+            cookie: request.headers.get("cookie") || "",
+          },
+          cache: "no-store",
+        });
 
-        let data;
-
-        try {
-          data = JSON.parse(session.value);
-        } catch {
-          data = JSON.parse(decodeURIComponent(session.value));
+        if (meRes.ok) {
+          const meData = await meRes.json();
+          const accepted = String(meData?.user?.AcceptedTerms || "FALSE").toUpperCase().trim();
+          if (accepted !== "TRUE" && pathname !== "/terms-approval") {
+            return NextResponse.redirect(new URL("/terms-approval", request.url));
+          }
         }
-
-        const accepted = String(data.AcceptedTerms || data.acceptedTerms || "TRUE").toUpperCase();
-
-        if (accepted !== "TRUE" && pathname !== '/terms-approval') {
-          return NextResponse.redirect(new URL('/terms-approval', request.url));
-        }
-
       } catch {
-        return NextResponse.next();
+        // اذا فشل الفحص منكمل عادي - و /api/me هو يلي بيقرر بعدين
       }
+      return NextResponse.next();
     }
   }
 

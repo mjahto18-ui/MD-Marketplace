@@ -20,7 +20,7 @@ export default function CashPendingPage() {
     const { data } = await supabase
    .from('order_requuest')
    .select('*')
-   .eq('Final Payment Method', 'Cash')
+   .in('Final Payment Method', ['Cash', 'Wallet'])
    .eq('Cash Status', 'Pending')
    .order('Request Date', { ascending: false })
 
@@ -99,8 +99,13 @@ export default function CashPendingPage() {
                 <div className="flex-1">
                   <div className="font-bold">#{String(order['Request ID']).slice(0,8)} - {customerName}</div>
                   <div className="text-sm text-gray-500">
-                    {areaName} - {formatLBP(totalAmount)}
-                  </div>
+                   {areaName} - {formatLBP(totalAmount)}
+                   </div>
+                  <div className="mt-1">
+                <span className={`px-2 py-0.5 rounded-full text-[11px] font-black ${order['Final Payment Method']==='Wallet' ? 'bg-blue-100 text-blue-800' : 'bg-green-100 text-green-800'}`}>
+              {order['Final Payment Method']==='Wallet' ? '💳 Wallet' : '💵 Cash'}
+             </span>
+           </div>
                   <div className="text-xs mt-1 text-gray-600">
                     {order['Delivery Adress']} | {order['Mobile']} |
                     <span className="bg-blue-100 text-blue-800 px-2 py-0.5 rounded ml-2">🚚 {driverName}</span>

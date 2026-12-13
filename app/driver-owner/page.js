@@ -50,6 +50,9 @@ export default function DriverDashboard(){
   const [collected, setCollected] = useState("")
   const [driverNote, setDriverNote] = useState("")
   const [paymentMethod, setPaymentMethod] = useState("Cash")
+  const [showScanner, setShowScanner] = useState(false)
+  const [scannedOk, setScannedOk] = useState(false)
+  const [scanError, setScanError] = useState("")
   const [myLocation, setMyLocation] = useState(null)
   const [debug, setDebug] = useState("")
   const [isOnline, setIsOnline] = useState(true)
@@ -192,7 +195,7 @@ export default function DriverDashboard(){
           })
           setProductsMap(pmap)
         }
-        const customerIds = [...new Set((data||[]).map(r=> String(r['Costumer ID']||'').trim()).filter(Boolean))]
+        const customerIds = [...new Set((data||[]).map(r=> String(r['customer ID']||'').trim()).filter(Boolean))]
         if(customerIds.length>0){
           const { data: users } = await supabase.from('users').select('*').in('ID', customerIds)
           const umap = {}
@@ -253,6 +256,22 @@ export default function DriverDashboard(){
 
   console.log('ببعت:', { id: selectedOrder['Request ID'], amt, durationMin })
 
+   // اذا الدفع Wallet - خصم من محفظة الزبون قبل التسليم
+if (paymentMethod === 'Wallet') {
+  const custIdForPay = String(selectedOrder?.['customer ID'] || '').trim();
+  const amountToDeduct = Number(collected) || Number(selectedOrder?.['Total Amount'] || 0);
+  const payRes = await fetch('/api/wallet/deduct', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerID: custIdForPay, requestID: selectedOrder?.['Request ID'], amount: amountToDeduct }),
+  }).then(r => r.json()).catch(() => ({ success: false }));
+  if (!payRes.success) {
+    setDebug(`❌ فشل خصم المحفظة: ${payRes.error || 'رصيد غير كافي'}`);
+    alert(`ما انخصم من المحفظة: ${payRes.error || 'رصيد غير كافي - خذ كاش'}`);
+    return;
+  }
+}
+
   const { data, error } = await supabase.from('order_requuest').update({
     'Delivery Status':'Delivered',
     'Delivered At': now.toISOString(),
@@ -273,8 +292,66 @@ export default function DriverDashboard(){
   console.log('نجح:', data)
   setDebug(`✅ تم - ${amt}`)
   if(trackRef.current) clearInterval(trackRef.current)
-  location.reload()
+
+   // جديد - تحديث كرت Google Wallet - ما بيوقف التسليم اذا فشل
+try {
+  const custIdForWallet = String(selectedOrder?.['customer ID'] || '').trim()
+  const phoneForWallet = String(selectedOrder?.['Mobile'] || usersMap[custIdForWallet]?.['Mobile'] || usersMap[custIdForWallet]?.['Phone'] || '').trim()
+  if (phoneForWallet || custIdForWallet) {
+    await fetch('/api/wallet/update', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({ phone: phoneForWallet, customerID: custIdForWallet }),
+  keepalive: true,
+}).catch(() => {})
 }
+} catch (e) {}
+setTimeout(() => { location.reload() }, 800)
+   }
+  const startScan = async () => {
+  setScanError("")
+  setShowScanner(true)
+  // حمل المكتبة اذا مش محملة
+  if (!window.Html5Qrcode) {
+    await new Promise((resolve, reject) => {
+      const s = document.createElement('script')
+      s.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js'
+      s.onload = resolve
+      s.onerror = reject
+      document.head.appendChild(s)
+    })
+  }
+  // شوي و شغل الكاميرا
+  setTimeout(async () => {
+    try {
+      const scanner = new window.Html5Qrcode("wallet-scanner")
+      await scanner.start(
+        { facingMode: "environment" },
+        { fps: 10, qrbox: { width: 250, height: 250 } },
+        async (decodedText) => {
+          // decodedText = MD- + Customer ID
+          const scannedId = String(decodedText || '').replace(/^MD-/i, '').trim()
+          const orderCustId = String(selectedOrder?.['customer ID'] || '').trim()
+          await scanner.stop()
+          setShowScanner(false)
+          if (scannedId === orderCustId && scannedId) {
+            setCollected(String(selectedOrder?.['Total Amount'] || ''))
+            setScannedOk(true)
+            setScanError("")
+          } else {
+            setScannedOk(false)
+            setScanError("هيدا مش زبون هيدا الاوردر - صور باركود الزبون الصح")
+          }
+        },
+        () => {}
+      )
+    } catch (e) {
+      setScanError("ما فتحت الكاميرا - اعطي اذن للكاميرا")
+      setShowScanner(false)
+    }
+  }, 300)
+}
+   
   const openGoogleMaps = ()=>{ if(!selectedPoint) return; window.open(`https://www.google.com/maps/dir/?api=1&destination=${selectedPoint.lat},${selectedPoint.lng}&travelmode=driving`,'_blank') }
 
   const glassCard = {
@@ -348,7 +425,7 @@ export default function DriverDashboard(){
           const storeIds = [...new Set(prods.map(p=>String(p['Store ID']).trim()).filter(Boolean))]
           const isPending = r['Delivery Status']==='Pending'
           const isPicked = r['Delivery Status']==='Picked Up' || r['Delivery Status']==='On The Way'
-          const customerId = String(r['Costumer ID']||'').trim()
+          const customerId = String(r['customer ID']||'').trim()
           const customerPhone = r['Mobile'] || usersMap[customerId]?.['Mobile'] || '-'
           const whatsappRaw = usersMap[customerId]?.['WhatsApp Number'] || ''
           let waClean = String(whatsappRaw).replace(/[^0-9]/g,'')
@@ -447,7 +524,18 @@ export default function DriverDashboard(){
               <div style={{display:'flex', gap:8, marginTop:10, width:'100%', boxSizing:'border-box'}}>
                 {r['Delivery Status']==='Pending' && <button onClick={()=>updateStatus(r,'Picked Up')} style={{flex:1, background:'linear-gradient(135deg,#2563eb,#1d4ed8)', color:'white', padding:'12px', borderRadius:10, fontWeight:900, border:'none'}}>استلام - Pickup</button>}
                 {r['Delivery Status']==='Picked Up' && <button onClick={()=>updateStatus(r,'On The Way')} style={{flex:1, background:'linear-gradient(135deg,#f59e0b,#d97706)', color:'white', padding:'12px', borderRadius:10, fontWeight:900, border:'none'}}>{`الانتقال الى الزبون ${timers[r['Request ID']]!==undefined? `- ${formatTimer(timers[r['Request ID']])}` : ''}`}</button>}
-                {r['Delivery Status']==='On The Way' && <button onClick={()=>{setSelectedOrder(r); setCollected(''); setDriverNote(''); setPaymentMethod(r['Final Payment Method']||'Cash'); setShowConfirm(true)}} style={{flex:1, background:'linear-gradient(135deg,#22c55e,#16a34a)', color:'white', padding:'12px', borderRadius:10, fontWeight:900, border:'none'}}>تأكيد الدفع</button>}
+                {r['Delivery Status']==='On The Way' && <button onClick={()=>{
+  setSelectedOrder(r);
+  setCollected('');
+  setDriverNote('');
+  const pm = r['Final Payment Method']||'Cash';
+  setPaymentMethod(pm);
+  // اذا Wallet لازم سكان جديد - اذا Cash موافق دغري
+  setScannedOk(pm === 'Wallet' ? false : true);
+  setScanError("");
+  setShowScanner(false);
+  setShowConfirm(true)
+}} style={{flex:1, background:'linear-gradient(135deg,#22c55e,#16a34a)', color:'white', padding:'12px', borderRadius:10, fontWeight:900, border:'none'}}>تأكيد الدفع</button>}
               </div>
             </div>
           )
@@ -498,14 +586,35 @@ export default function DriverDashboard(){
               <div style={{marginTop:6}}><b>المبلغ المستحق:</b> <span style={{fontWeight:900, fontSize:16}}>{formatLBP(selectedOrder?.['Total Amount']||'0')}</span></div>
               {selectedOrder && timers[selectedOrder['Request ID']]>0 && <div style={{marginTop:8, background:'#dcfce7', padding:6, borderRadius:6, textAlign:'center', fontWeight:900}}>⏱ المتبقي: {formatTimer(timers[selectedOrder['Request ID']])}</div>}
             </div>
-            <select value={paymentMethod} onChange={e=>setPaymentMethod(e.target.value)} style={{width:'100%', padding:10, borderRadius:8, border:'1px solid #ccc', marginTop:12}}>
-              <option value="Cash">Cash</option>
-              <option value="Wish Money">Wish Money</option>
-            </select>
+            <select value={paymentMethod} onChange={e=>{
+  const v = e.target.value;
+  setPaymentMethod(v);
+  if (v === 'Wallet') {
+  setCollected("")
+  setScannedOk(false)
+  setScanError("")
+} else {
+  setScannedOk(true)
+}
+}} style={{width:'100%', padding:10, borderRadius:8, border:'1px solid #ccc', marginTop:12}}>
+  <option value="Cash">Cash</option>
+  <option value="Wish Money">Wish Money</option>
+  <option value="Wallet">Wallet - Customer</option>
+</select>
             <input placeholder="كم استلمت" value={collected} onChange={e=>setCollected(e.target.value)} style={{width:'100%', marginTop:10, padding:10, borderRadius:8, border:'2px solid #111', fontWeight:900, boxSizing:'border-box'}}/>
             <textarea placeholder="ملاحظات" value={driverNote} onChange={e=>setDriverNote(e.target.value)} style={{width:'100%', marginTop:8, padding:10, borderRadius:8, border:'1px solid #ccc', minHeight:60, boxSizing:'border-box'}}/>
-            <button onClick={confirmDelivery} style={{marginTop:12, width:'100%', background:'#111', color:'white', padding:12, borderRadius:10, fontWeight:900, border:'none'}}>موافق - {selectedOrder?.['Pickup At']? `${Math.ceil((new Date() - new Date(selectedOrder['Pickup At']))/60000)} دقيقة` : ''}</button>
-            <button onClick={()=>setShowConfirm(false)} style={{marginTop:8, width:'100%', background:'#eee', padding:10, borderRadius:10, border:'none'}}>إلغاء</button>
+            {showScanner && <div id="wallet-scanner" style={{width:'100%', marginTop:12, borderRadius:10, overflow:'hidden'}}></div>}
+{scanError && <div style={{marginTop:8, background:'#fee2e2', color:'#991b1b', padding:8, borderRadius:8, fontSize:12, fontWeight:900}}>{scanError}</div>}
+{paymentMethod === 'Wallet' && scannedOk && <div style={{marginTop:8, background:'#dcfce7', color:'#166534', padding:8, borderRadius:8, fontSize:12, fontWeight:900}}>✅ تم قراءة باركود الزبون الصح</div>}
+
+{paymentMethod === 'Wallet' && !scannedOk && (
+  <button onClick={startScan} style={{marginTop:12, width:'100%', background:'#2563eb', color:'white', padding:12, borderRadius:10, fontWeight:900, border:'none'}}>📷 افتح الكاميرا - صور باركود الزبون</button>
+)}
+
+{paymentMethod !== 'Wallet' || scannedOk ? (
+  <button onClick={confirmDelivery} style={{marginTop:12, width:'100%', background:'#111', color:'white', padding:12, borderRadius:10, fontWeight:900, border:'none'}}>موافق - {selectedOrder?.['Pickup At']? `${Math.ceil((new Date() - new Date(selectedOrder['Pickup At']))/60000)} دقيقة` : ''}</button>
+) : null}
+            <button onClick={()=>{setShowConfirm(false); setShowScanner(false); setScanError("")}} style={{marginTop:8, width:'100%', background:'#eee', padding:10, borderRadius:10, border:'none'}}>إلغاء</button>
           </div>
         </div>
       )}
