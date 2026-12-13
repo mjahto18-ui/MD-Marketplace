@@ -241,10 +241,11 @@ export default function DriverDashboard(){
     if(newStatus==='Picked Up'){ startTimerForOrder(updatedRow); startLiveTracking(row,'Picked Up') }
     if(newStatus==='On The Way'){ startLiveTracking(row,'On The Way') }
   }
- const confirmDelivery = async ()=>{
-  const amt = Number(collected)
+  const confirmDelivery = async ()=>{
+  // جديد - اذا Wallet المبلغ هو Total Amount و ما في تعديل
+  const amt = paymentMethod === 'Wallet' ? Number(selectedOrder?.['Total Amount'] || 0) : Number(collected)
   if(!amt){
-    setDebug('⚠️ حط المبلغ - مثلا 300000')
+    setDebug('⚠ حط المبلغ - مثلا 300000')
     alert('حط المبلغ يلي استلمتو')
     return
   }
@@ -259,7 +260,7 @@ export default function DriverDashboard(){
    // اذا الدفع Wallet - خصم من محفظة الزبون قبل التسليم
 if (paymentMethod === 'Wallet') {
   const custIdForPay = String(selectedOrder?.['customer ID'] || '').trim();
-  const amountToDeduct = Number(collected) || Number(selectedOrder?.['Total Amount'] || 0);
+    const amountToDeduct = paymentMethod === 'Wallet' ? Number(selectedOrder?.['Total Amount'] || 0) : (Number(collected) || Number(selectedOrder?.['Total Amount'] || 0));
   const payRes = await fetch('/api/wallet/deduct', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -601,7 +602,7 @@ setTimeout(() => { location.reload() }, 800)
   <option value="Wish Money">Wish Money</option>
   <option value="Wallet">Wallet - Customer</option>
 </select>
-            <input placeholder="كم استلمت" value={collected} onChange={e=>setCollected(e.target.value)} style={{width:'100%', marginTop:10, padding:10, borderRadius:8, border:'2px solid #111', fontWeight:900, boxSizing:'border-box'}}/>
+            <input placeholder="كم استلمت" value={paymentMethod === 'Wallet' ? String(selectedOrder?.['Total Amount'] || collected) : collected} onChange={e=>setCollected(e.target.value)} disabled={paymentMethod === 'Wallet'} style={{width:'100%', marginTop:10, padding:10, borderRadius:8, border:'2px solid #111', fontWeight:900, boxSizing:'border-box', background: paymentMethod === 'Wallet' ? '#f3f4f6' : 'white'}}/>
             <textarea placeholder="ملاحظات" value={driverNote} onChange={e=>setDriverNote(e.target.value)} style={{width:'100%', marginTop:8, padding:10, borderRadius:8, border:'1px solid #ccc', minHeight:60, boxSizing:'border-box'}}/>
             {showScanner && <div id="wallet-scanner" style={{width:'100%', marginTop:12, borderRadius:10, overflow:'hidden'}}></div>}
 {scanError && <div style={{marginTop:8, background:'#fee2e2', color:'#991b1b', padding:8, borderRadius:8, fontSize:12, fontWeight:900}}>{scanError}</div>}
