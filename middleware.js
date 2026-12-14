@@ -20,18 +20,25 @@ export async function middleware(request) {
     // 2. حماية الأدمن
   if (pathname.startsWith('/admin')) {
 
-    if (pathname.startsWith('/admin/login')) {
+        if (pathname.startsWith('/admin/login')) {
       const adminSession = request.cookies.get('admin_session');
       if (adminSession) {
         try {
-          const data = JSON.parse(adminSession.value);
-          const role = data.role;
-          if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
-          if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
-          if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
-          if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
+          // جديد - نسأل /api/admin/me - مش نفك الكوكي
+          const meRes = await fetch(`${request.nextUrl.origin}/api/admin/me`, {
+            headers: { cookie: request.headers.get("cookie") || "" },
+            cache: "no-store",
+          });
+          if (meRes.ok) {
+            const data = await meRes.json();
+            const role = data.role;
+            if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
+            if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
+            if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
+            if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
 
-          return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+            return NextResponse.redirect(new URL('/admin/dashboard', request.url));
+          }
         } catch {}
       }
       return NextResponse.next();
@@ -42,61 +49,65 @@ export async function middleware(request) {
       return NextResponse.next();
     }
 
-    const adminSession = request.cookies.get('admin_session');
+        const adminSession = request.cookies.get('admin_session');
 
     if (!adminSession) {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    // ✅ الفحص الجديد يلي ضفناه - بيمنع يفوت عالداشبورد اذا مش موافق
+    // جديد - نسأل /api/admin/me مرة وحدة - و نستعمل role و AcceptedTerms منو
+    let adminData = null;
     try {
-      const data = JSON.parse(adminSession.value);
-      const accepted = String(data.AcceptedTerms || "FALSE").toUpperCase().trim();
-      if (accepted !== "TRUE") {
-        return NextResponse.redirect(new URL('/admin/terms-approval', request.url));
+      const meRes = await fetch(`${request.nextUrl.origin}/api/admin/me`, {
+        headers: { cookie: request.headers.get("cookie") || "" },
+        cache: "no-store",
+      });
+      if (!meRes.ok) {
+        return NextResponse.redirect(new URL('/admin/login', request.url));
       }
+      adminData = await meRes.json();
     } catch {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    // جديد - Assistant بيروح بس على صفحتو
-try {
-  const data = JSON.parse(adminSession.value);
-  const role = data.role;
-  if (role === 'Assistant Admin') {
-    if (
-      pathname.startsWith('/admin/tower-dashboard') ||
-      pathname.startsWith('/admin/active-orders') ||
-      pathname.startsWith('/admin/invite-codes') || // هيدا اللي زدناه
-      pathname.startsWith('/admin/tower/cash-pending') // هيدا الجديد - مشان الكاش بندينغ
-    ) {
-      return NextResponse.next();
+    // ✅ الفحص - بيمنع يفوت عالداشبورد اذا مش موافق - بس من /api/admin/me مش من الكوكي
+    {
+      const accepted = String(adminData?.AcceptedTerms || "FALSE").toUpperCase().trim();
+      if (accepted !== "TRUE") {
+        return NextResponse.redirect(new URL('/admin/terms-approval', request.url));
+      }
     }
-    return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
-  }
-} catch {
-  return NextResponse.redirect(new URL('/admin/login', request.url));
-}
+
+    // جديد - Assistant بيروح بس على صفحتو - بس من adminData مش من الكوكي
+    {
+      const role = adminData?.role;
+      if (role === 'Assistant Admin') {
+        if (
+          pathname.startsWith('/admin/tower-dashboard') ||
+          pathname.startsWith('/admin/active-orders') ||
+          pathname.startsWith('/admin/invite-codes') ||
+          pathname.startsWith('/admin/tower/cash-pending')
+        ) {
+          return NextResponse.next();
+        }
+        return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
+      }
+    }
 
     if (pathname === '/admin' || pathname === '/admin/') {
-      try {
-        const data = JSON.parse(adminSession.value);
-        const role = data.role;
-        if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
-        if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
-        if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
-        if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
+      const role = adminData?.role;
+      if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
+      if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
+      if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
+      if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
 
-        return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      } catch {
-        return NextResponse.redirect(new URL('/admin/dashboard', request.url));
-      }
+      return NextResponse.redirect(new URL('/admin/dashboard', request.url));
     }
 
     return NextResponse.next();
   }
   // 3. حماية السائق وصاحب المتجر والتاكسي
-  if (pathname.startsWith('/driver-owner') || pathname.startsWith('/store-owner') || pathname.startsWith('/taxi-driver')) {
+    if (pathname.startsWith('/driver-owner') || pathname.startsWith('/store-owner') || pathname.startsWith('/taxi-driver')) {
 
     const adminSession = request.cookies.get('admin_session');
 
@@ -104,10 +115,17 @@ try {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
 
-    // ✅ نفس الفحص هون كمان
+    // ✅ نفس الفحص هون كمان - بس من /api/admin/me مش من الكوكي
     try {
-      const data = JSON.parse(adminSession.value);
-      const accepted = String(data.AcceptedTerms || "FALSE").toUpperCase().trim();
+      const meRes = await fetch(`${request.nextUrl.origin}/api/admin/me`, {
+        headers: { cookie: request.headers.get("cookie") || "" },
+        cache: "no-store",
+      });
+      if (!meRes.ok) {
+        return NextResponse.redirect(new URL('/admin/login', request.url));
+      }
+      const data = await meRes.json();
+      const accepted = String(data?.AcceptedTerms || "FALSE").toUpperCase().trim();
       if (accepted !== "TRUE") {
         return NextResponse.redirect(new URL('/admin/terms-approval', request.url));
       }
