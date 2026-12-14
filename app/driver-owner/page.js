@@ -95,7 +95,7 @@ export default function DriverDashboard(){
         "Current Longitude": lng,
         "Last Location Update": new Date().toISOString(),
         "Status": "Online"
-      }).eq('"Driver ID"', driverId)
+      }).eq("Driver ID", driverId)
     }, ()=>{}, {enableHighAccuracy:true, maximumAge:0})
     return ()=>{ if(driverLocationRef.current) navigator.geolocation.clearWatch(driverLocationRef.current) }
   },[supabase, me, isOnline])
@@ -104,7 +104,7 @@ export default function DriverDashboard(){
     if(!supabase ||!me) return
     const driverId = me.relatedId || me.userId
     const newStatus = isOnline? "Offline" : "Online"
-    await supabase.from('drivers').update({"Status": newStatus, "Last Location Update": new Date().toISOString()}).eq('"Driver ID"', driverId)
+    await supabase.from('drivers').update({"Status": newStatus, "Last Location Update": new Date().toISOString()}).eq("Driver ID", driverId)
     setIsOnline(!isOnline)
   }
 
@@ -144,7 +144,7 @@ export default function DriverDashboard(){
       const userIdForWallet = me.userId
 
       // --- تقييم + محفظة ---
-      const { data: drv } = await supabase.from('drivers').select('"Avg Rating", "Rating Count", "Total Delivered"').eq('"Driver ID"', driverId).single()
+      const { data: drv } = await supabase.from('drivers').select('"Avg Rating", "Rating Count", "Total Delivered"').eq("Driver ID", driverId).single()
       if(drv) setDriverStats(drv)
 
       // --- هون جيب المحفظة حسب User ID (مربوط برقم التلفون) ---
@@ -207,7 +207,7 @@ export default function DriverDashboard(){
         if(active){ setSelectedOrder(active); setPaymentMethod(active['Final Payment Method']||'Cash') }
         setDebug(`OK: ${data.length} اوردر - ${det?.length||0} منتج`)
       }
-      const { data: cashData } = await supabase.from('order_requuest').select('Total Amount').eq('Assigned Driver', driverId).eq('Final Payment Method','Cash').eq('Cash Status','Pending')
+            const { data: cashData } = await supabase.from('order_requuest').select('"Total Amount"').eq('Assigned Driver', driverId).eq('Final Payment Method','Cash').eq('Cash Status','Pending')
       if(cashData){
         setCashPendingCount(cashData.length)
         setCashPendingTotal(cashData.reduce((s,o)=>s+parseFloat(o['Total Amount']||0),0))
