@@ -122,6 +122,36 @@ const objectId = `${issuerId}.md_loyalty_${cleanCustomerId}`;
     const client = await auth.getClient();
     const token = await client.getAccessToken();
 
+    // جديد - جيب locations متل ملف الكرت بالضبط - مشان الكرت يتحدث محلاتو مع كل update
+const { data: stores } = await supabase
+  .from('stores')
+  .select('"Store ID", "Store Name", "Current Latitude", "Current Longitude", "Status"')
+  .eq('Status', 'Active');
+
+const { data: msgs } = await supabase
+  .from('store_messages')
+  .select('store_id, title, body')
+  .eq('is_active', true);
+
+const msgMap = {};
+(msgs || []).forEach((m) => {
+  msgMap[m.store_id] = m;
+});
+
+const locations = (stores || [])
+  .filter((s) => {
+    const m = msgMap[s["Store ID"]];
+    return m && Number(s["Current Latitude"]) && Number(s["Current Longitude"]);
+  })
+  .map((s) => {
+    const m = msgMap[s["Store ID"]];
+    return {
+      latitude: Number(s["Current Latitude"]),
+      longitude: Number(s["Current Longitude"]),
+      relevantText: m.title + ' - ' + m.body
+    };
+  });
+
     // متل الكود الاول بالضبط - accountName نص - و loyaltyPoints Free Delivery - و textModules المحفظة و النقاط
     const patchBody = {
   accountName: customerRow?.["Name"] || "NAME",
@@ -139,6 +169,12 @@ const objectId = `${issuerId}.md_loyalty_${cleanCustomerId}`;
       body: String(points),
     },
   ],
+      // جديد - بس اذا فيه locations - ابعتن - و الا ما تبعت شي - مشان ما تمحي القديم
+...(locations.length > 0 ? {
+locations: locations,
+notifyPreference: 'NOTIFY_ON_ENTRY',
+} : {}),
+      
     // بس اذا بعتنا message - من الداشبورد - ابعتو - اذا لأ - ما تبعت شي
   ...(body.messageTitle ? {
     messages: [{
