@@ -393,7 +393,8 @@ export default function ExpressReceivingPage() {
       {shipmentNumber && (
         <div id="label-print" className="bg-white border mt-6 p-4 text-center">
           <div className="font-black text-xl">MD Express</div>
-          <div className="font-black">{form["Area"[STRIPPED 52 bytes]"mx-auto mt-2"></svg>
+          <div className="font-black">{form.Area}</div>
+          <canvas ref={barcodeRef} className="mx-auto mt-2"></canvas>
           <div className="text-xs">للموظف - مسح الحركة</div>
 
           <div className="text-right mt-6 space-y-1">
