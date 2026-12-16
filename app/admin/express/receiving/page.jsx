@@ -130,7 +130,7 @@ export default function ExpressReceivingPage() {
   })
 
   return (
-    return (
+    
     <div dir="rtl" className="p-4 max-w-2xl mx-auto text-white">
       <style>{`
       input, select {
