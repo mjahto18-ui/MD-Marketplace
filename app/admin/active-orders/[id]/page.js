@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { createClient } from "@supabase/supabase-js"
 import { useParams } from "next/navigation"
 import Link from "next/link"
+import { QRCodeSVG } from "qrcode.react"
 
 export default function OrderDetailPage() {
   const { id } = useParams()
