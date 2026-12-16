@@ -130,8 +130,13 @@ export default function ExpressReceivingPage() {
   })
 
   return (
-    <div dir="rtl" className="p-4 max-w-2xl mx-auto">
+    return (
+    <div dir="rtl" className="p-4 max-w-2xl mx-auto text-white">
       <style>{`
+      input, select {
+          background: white;
+          color: black;
+        }
         @media print {
           body * {
             visibility: hidden;
