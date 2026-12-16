@@ -209,10 +209,10 @@ export default function OrderDetailPage() {
     <div style={{ fontSize: '11px', color: '#555' }}>≈ ${toDollar(totalAmount)}</div>
   </div>
 
-  <div style={{ textAlign: 'center', marginTop: '8px' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '8px', width: '100%' }}>
     <QRCodeSVG value={invoiceLinkForPrint} size={150} />
-    <div style={{ fontSize: '11px', fontWeight: '800', marginTop: '4px' }}>امسح للفاتورة الكاملة</div>
-    <div style={{ fontSize: '8px', color: '#777' }}>MD Marketplace - فاتورة الكترونية</div>
+    <div style={{ fontSize: '11px', fontWeight: '800', marginTop: '4px', textAlign: 'center' }}>امسح للفاتورة الكاملة</div>
+    <div style={{ fontSize: '8px', color: '#777', textAlign: 'center' }}>MD Marketplace - فاتورة الكترونية</div>
   </div>
 </div>
 
