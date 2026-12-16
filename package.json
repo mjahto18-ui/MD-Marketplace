@@ -20,6 +20,7 @@
     "next": "14.2.35",
     "jsonwebtoken": "^9.0.2",
     "react": "^18",
+    "qrcode.react": "^3.1.0",
     "@capacitor/core": "^8.0.0",
     "@capacitor/geolocation": "^8.0.0",
     "@capacitor-community/background-geolocation": "^1.0.0",
