@@ -1,0 +1,420 @@
+"use client"
+
+import { useEffect, useRef, useState } from "react"
+import { createClient } from "@supabase/supabase-js"
+import { QRCodeCanvas } from "qrcode.react"
+import JsBarcode from "jsbarcode"
+
+const supabase = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL,
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
+)
+
+export default function ExpressReceivingPage() {
+  const [traders, setTraders] = useState([])
+  const [showConfirm, setShowConfirm] = useState(false)
+  const [shipmentNumber, setShipmentNumber] = useState("")
+  const [loading, setLoading] = useState(false)
+  const barcodeRef = useRef(null)
+
+  const [form, setForm] = useState({
+    "Trader ID": "",
+    "Receipt Number": "",
+    "Customer Name": "",
+    "Customer Phone": "",
+    "Customer Address": "",
+    "Area": "",
+    "Note": "",
+    "Items Description": "",
+    "Quantity": 1,
+    "Weight Declared": "",
+    "Weight Actual": "",
+    "Fragile": "No",
+    "COD Amount": 0,
+    "Delivery Cost": "",
+    "Order Value": 0,
+    "Inspection Status": "مقبول",
+    "Inspection Note": "",
+    "Inspected By": ""
+  })
+
+  useEffect(() => {
+    async function loadTraders() {
+      const { data } = await supabase
+        .from("express_traders")
+        .select('"Trader ID", "Name", "Type", "Phone 1"')
+        .eq("Status", "Active")
+        .order("Name")
+
+      if (data) setTraders(data)
+    }
+
+    loadTraders()
+  }, [])
+
+  useEffect(() => {
+    if (shipmentNumber && barcodeRef.current) {
+      JsBarcode(barcodeRef.current, shipmentNumber, {
+        format: "CODE128",
+        width: 2,
+        height: 70,
+        displayValue: true,
+        fontSize: 16,
+        margin: 5
+      })
+    }
+  }, [shipmentNumber])
+
+  function updateField(name, value) {
+    setForm(function (oldForm) {
+      return {
+        ...oldForm,
+        [name]: value
+      }
+    })
+  }
+
+  function checkBeforeConfirm() {
+    if (!form["Trader ID"]) {
+      alert("اختار التاجر")
+      return
+    }
+
+    if (!form["Customer Name"] || !form["Customer Phone"]) {
+      alert("ناقص اسم الزبون او تلفونو")
+      return
+    }
+
+    if (!form["Weight Actual"]) {
+      alert("لازم توزن الطرد")
+      return
+    }
+
+    if (form["Inspection Status"] !== "مقبول") {
+      alert("الكشف لازم يكون مقبول لتطبع اللايبل")
+      return
+    }
+
+    setShowConfirm(true)
+  }
+
+  async function confirmAndPrint() {
+    setLoading(true)
+
+    const res = await fetch("/api/admin/express/receiving", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(form)
+    })
+
+    const data = await res.json()
+    setLoading(false)
+
+    if (!res.ok) {
+      alert(data.error || data.message || "صار في غلط")
+      return
+    }
+
+    setShowConfirm(false)
+    setShipmentNumber(data.shipmentNumber)
+
+    setTimeout(function () {
+      window.print()
+    }, 500)
+  }
+
+  const selectedTrader = traders.find(function (trader) {
+    return trader["Trader ID"] === form["Trader ID"]
+  })
+
+  return (
+    <div dir="rtl" className="p-4 max-w-2xl mx-auto">
+      <style>{`
+        @media print {
+          body * {
+            visibility: hidden;
+          }
+
+          #label-print, #label-print * {
+            visibility: visible;
+          }
+
+          #label-print {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 100mm;
+            height: 150mm;
+            padding: 5mm;
+          }
+
+          @page {
+            size: 100mm 150mm;
+            margin: 0;
+          }
+        }
+      `}</style>
+
+      <h1 className="text-2xl font-black mb-4">استلام Express</h1>
+
+      <div className="space-y-3">
+        <label className="block">
+          التاجر / الصفحة / الشركة *
+          <select
+            className="w-full border p-3 rounded"
+            value={form["Trader ID"]}
+            onChange={(e) => updateField("Trader ID", e.target.value)}
+          >
+            <option value="">اختار</option>
+            {traders.map(function (trader) {
+              return (
+                <option key={trader["Trader ID"]} value={trader["Trader ID"]}>
+                  {trader["Name"]} - {trader["Type"]}
+                </option>
+              )
+            })}
+          </select>
+        </label>
+
+        <label className="block">
+          رقم الوصل اللي اجا مع البضاعة
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Receipt Number"]}
+            onChange={(e) => updateField("Receipt Number", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          اسم الزبون *
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Customer Name"]}
+            onChange={(e) => updateField("Customer Name", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          تلفون الزبون *
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Customer Phone"]}
+            onChange={(e) => updateField("Customer Phone", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          عنوان الزبون
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Customer Address"]}
+            onChange={(e) => updateField("Customer Address", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          المنطقة - الميناء ولا المنية؟ اكتبها كاملة
+          <input
+            className="w-full border p-3 rounded"
+            placeholder="الميناء"
+            value={form["Area"]}
+            onChange={(e) => updateField("Area", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          شو فيها البضاعة؟
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Items Description"]}
+            onChange={(e) => updateField("Items Description", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          شو مكتوب عالوصل كملاحظة؟
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Note"]}
+            onChange={(e) => updateField("Note", e.target.value)}
+          />
+        </label>
+
+        <div className="grid grid-cols-2 gap-3">
+          <label className="block">
+            كم قطعة؟ كرتونة / كيس
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["Quantity"]}
+              onChange={(e) => updateField("Quantity", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            قابل للكسر؟
+            <select
+              className="w-full border p-3 rounded"
+              value={form["Fragile"]}
+              onChange={(e) => updateField("Fragile", e.target.value)}
+            >
+              <option value="No">لا</option>
+              <option value="Yes">ايه - Fragile</option>
+            </select>
+          </label>
+
+          <label className="block">
+            الوزن المكتوب عالوصل
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["Weight Declared"]}
+              onChange={(e) => updateField("Weight Declared", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            الوزن الفعلي عالميزان *
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["Weight Actual"]}
+              onChange={(e) => updateField("Weight Actual", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            قيمة البضاعة
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["Order Value"]}
+              onChange={(e) => updateField("Order Value", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            تكلفة التوصيل
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["Delivery Cost"]}
+              onChange={(e) => updateField("Delivery Cost", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            كم لازم نقبض من الزبون؟ COD
+            <input
+              type="number"
+              className="w-full border p-3 rounded"
+              value={form["COD Amount"]}
+              onChange={(e) => updateField("COD Amount", e.target.value)}
+            />
+          </label>
+
+          <label className="block">
+            حالة الكشف *
+            <select
+              className="w-full border p-3 rounded"
+              value={form["Inspection Status"]}
+              onChange={(e) => updateField("Inspection Status", e.target.value)}
+            >
+              <option value="مقبول">مقبول</option>
+              <option value="مرفوض">مرفوض</option>
+              <option value="مشكوك فيه">مشكوك فيه</option>
+            </select>
+          </label>
+        </div>
+
+        <label className="block">
+          ملاحظة الكشف - شو لقينا بس فتحنا؟
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Inspection Note"]}
+            onChange={(e) => updateField("Inspection Note", e.target.value)}
+          />
+        </label>
+
+        <label className="block">
+          مين كشف؟
+          <input
+            className="w-full border p-3 rounded"
+            value={form["Inspected By"]}
+            onChange={(e) => updateField("Inspected By", e.target.value)}
+          />
+        </label>
+
+        <button
+          onClick={checkBeforeConfirm}
+          className="w-full bg-black text-white p-4 rounded font-black"
+        >
+          مراجعة قبل الطبع
+        </button>
+      </div>
+
+      {showConfirm && (
+        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4">
+          <div className="bg-white p-5 rounded max-w-md w-full">
+            <h2 className="text-xl font-black mb-3">استلمت صح؟</h2>
+
+            <div className="space-y-1">
+              <p>التاجر: {selectedTrader?.["Name"]}</p>
+              <p>رقم الوصل: {form["Receipt Number"]}</p>
+              <p>الزبون: {form["Customer Name"]} - {form["Customer Phone"]}</p>
+              <p>العنوان: {form["Area"]} - {form["Customer Address"]}</p>
+              <p>البضاعة: {form["Items Description"]} - {form["Quantity"]} قطعة</p>
+              <p>الوزن الفعلي: {form["Weight Actual"]}</p>
+              <p>الكشف: {form["Inspection Status"]}</p>
+              <p>COD: {form["COD Amount"]}</p>
+              <p>الملاحظة: {form["Note"]}</p>
+            </div>
+
+            <button
+              disabled={loading}
+              onClick={confirmAndPrint}
+              className="w-full bg-green-600 text-white p-3 rounded font-black mt-4"
+            >
+              {loading ? "عم نستلم..." : "ايه، استلمت صح - اطبع اللايبل"}
+            </button>
+
+            <button
+              onClick={() => setShowConfirm(false)}
+              className="w-full border p-3 rounded font-black mt-2"
+            >
+              لا، في غلط - ارجع صحح
+            </button>
+          </div>
+        </div>
+      )}
+
+      {shipmentNumber && (
+        <div id="label-print" className="bg-white border mt-6 p-4 text-center">
+          <div className="font-black text-xl">MD Express</div>
+          <div className="font-black">{form["Area"[STRIPPED 52 bytes]"mx-auto mt-2"></svg>
+          <div className="text-xs">للموظف - مسح الحركة</div>
+
+          <div className="text-right mt-6 space-y-1">
+            <p>من: {selectedTrader?.["Name"]}</p>
+            <p>إلى: {form["Customer Name"]}</p>
+            <p>{form["Area"]} - {form["Customer Address"]}</p>
+            <p dir="ltr">{form["Customer Phone"]}</p>
+            <p>البضاعة: {form["Items Description"]} - {form["Quantity"]} قطعة</p>
+            {form["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
+            <p className="font-black">COD: {form["COD Amount"]}</p>
+          </div>
+
+          <div className="mt-10 flex justify-center">
+            <QRCodeCanvas
+              value={"https://www.md-marketplace.store/track/" + shipmentNumber}
+              size={90}
+            />
+          </div>
+          <div className="text-xs">للزبون - تتبع شحنتك</div>
+        </div>
+      )}
+    </div>
+  )
+}
