@@ -15,6 +15,7 @@ export default function ExpressReceivingPage() {
   const [showConfirm, setShowConfirm] = useState(false)
   const [shipmentNumber, setShipmentNumber] = useState("")
   const [loading, setLoading] = useState(false)
+  const [weightUnit, setWeightUnit] = useState("kg")
   const barcodeRef = useRef(null)
 
   const [form, setForm] = useState({
@@ -30,9 +31,10 @@ export default function ExpressReceivingPage() {
     "Weight Declared": "",
     "Weight Actual": "",
     "Fragile": "No",
-    "COD Amount": 0,
+    "COD Amount": "",
+    "COD Currency": "USD",
     "Delivery Cost": "",
-    "Order Value": 0,
+    "Order Value": "",
     "Inspection Status": "مقبول",
     "Inspection Note": "",
     "Inspected By": ""
@@ -102,12 +104,22 @@ export default function ExpressReceivingPage() {
     setLoading(true)
 
     try {
+      const body = { ...form }
+
+if (weightUnit === "g") {
+  if (body["Weight Actual"]) {
+    body["Weight Actual"] = Number(body["Weight Actual"]) / 1000
+  }
+  if (body["Weight Declared"]) {
+    body["Weight Declared"] = Number(body["Weight Declared"]) / 1000
+  }
+}
       const res = await fetch("/api/admin/express/receiving", {
         method: "POST",
         headers: {
           "Content-Type": "application/json"
         },
-        body: JSON.stringify(form)
+        body: JSON.stringify(body)
       })
 
       const text = await res.text()
@@ -285,6 +297,18 @@ export default function ExpressReceivingPage() {
             </select>
           </label>
 
+                    <label className="block">
+            وحدة الوزن
+            <select
+              className="w-full border p-3 rounded"
+              value={weightUnit}
+              onChange={(e) => setWeightUnit(e.target.value)}
+            >
+              <option value="kg">كيلو</option>
+              <option value="g">غرام</option>
+            </select>
+          </label>
+
           <label className="block">
             الوزن المكتوب عالوصل
             <input
@@ -333,6 +357,17 @@ export default function ExpressReceivingPage() {
               value={form["COD Amount"]}
               onChange={(e) => updateField("COD Amount", e.target.value)}
             />
+          </label>
+                    <label className="block">
+            عملة المبلغ
+            <select
+              className="w-full border p-3 rounded"
+              value={form["COD Currency"]}
+              onChange={(e) => updateField("COD Currency", e.target.value)}
+            >
+              <option value="USD">دولار $</option>
+              <option value="LBP">لبناني ل.ل</option>
+            </select>
           </label>
 
           <label className="block">
