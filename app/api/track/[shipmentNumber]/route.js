@@ -41,13 +41,11 @@ async function checkAdmin(supabase) {
     .eq("User ID", sessionRow.user_id)
     .maybeSingle()
 
-  if (!user) return false
+    if (!user) return false
 
-  const blockedRoles = ["Driver", "Store Owner", "Taxi Driver"]
-  if (blockedRoles.includes(user.Role)) return false
+  if (user.Role === "Customer") return false
 
   return true
-}
 
 export async function GET(req, { params }) {
   try {
