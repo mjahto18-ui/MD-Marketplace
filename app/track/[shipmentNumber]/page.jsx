@@ -123,39 +123,129 @@ export default function TrackResultPage() {
     )
   }
 
+    const statusText = {
+    "In Warehouse": "بالمستودع",
+    "With Driver": "مع السائق",
+    "Out for Delivery": "خرج للتسليم",
+    "Delivered": "تسلّم"
+  }[parcel["Status"]] || parcel["Status"]
+
   return (
-    <div dir="rtl" className="p-4 max-w-2xl mx-auto">
-      <h1 className="text-2xl font-black mb-4">تفاصيل الطرد</h1>
+    <div dir="rtl" className="min-h-screen bg-neutral-100 p-4">
+      <div className="max-w-md mx-auto bg-white rounded-3xl shadow-lg overflow-hidden">
+        <div className="bg-black text-white p-5 flex items-center justify-between">
+          <div>
+            <div className="font-black text-xl">MD Express</div>
+            <div className="text-sm text-neutral-300">{parcel["Shipment Number"]}</div>
+          </div>
+          <img src="/logo.png" alt="MD Marketplace" style={{ width: "52px", height: "auto" }} />
+        </div>
 
-      <div className="space-y-1">
-        <p>رقم الشحنة: {parcel["Shipment Number"]}</p>
-        <p>رقم الوصل: {parcel["Receipt Number"]}</p>
-        <p>من التاجر: {data.trader?.["Name"]} - {data.trader?.["Phone 1"]}</p>
-        <p>إلى: {parcel["Customer Name"]} - {parcel["Customer Phone"]}</p>
-        <p>العنوان: {parcel["Area"]} - {parcel["Customer Address"]}</p>
-        <p>المحتوى: {parcel["Items Description"]}</p>
-        <p>ملاحظة الشحن: {parcel["Note"]}</p>
-        <p>ملاحظة الكشف: {parcel["Inspection Note"]}</p>
-        <p>الكمية: {parcel["Quantity"]} قطعة</p>
-        <p>الوزن الفعلي: {parcel["Weight Actual"]}</p>
-        <p>قابل للكسر: {parcel["Fragile"]}</p>
-        <p>قيمة الأوردر بلا توصيل: {parcel["Order Value"]}</p>
-        <p>كلفة التوصيل: {parcel["Delivery Cost"]}</p>
-        <p>المبلغ المطلوب: {parcel["COD Amount"]} {parcel["COD Currency"]}</p>
-        <p className="font-black">الحالة: {parcel["Status"]}</p>
-        {data.inventory && <p>بالمستودع: {data.inventory["Status"]}</p>}
-      </div>
+        <div className="p-5">
+          <div className="text-center py-3">
+            <div className="text-sm text-neutral-500">حالة الطرد</div>
+            <div className="font-black text-3xl mt-1">{statusText}</div>
+            {parcel["Receipt Number"] && (
+              <div className="text-sm text-neutral-500 mt-1">رقم الوصل: {parcel["Receipt Number"]}</div>
+            )}
+          </div>
 
-      <h2 className="text-xl font-black mt-6 mb-2">الحركات</h2>
-      <div className="space-y-2">
-        {data.movements.map(function (movement, index) {
-          return (
-            <div key={index} className="border rounded p-3">
-              <p>{movement["Movement Type"]}: من {movement["From Location"]} إلى {movement["To Location"]}</p>
-              <p>الكمية: {movement["Quantity Moved"]} - عملها: {movement["Done By"]}</p>
+          <div className="font-black mt-4 mb-1">من مين</div>
+          <div className="divide-y border rounded-2xl px-4">
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">التاجر</span>
+              <span className="font-black">{data.trader?.["Name"]}</span>
             </div>
-          )
-        })}
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">تلفونو</span>
+              <span className="font-black" dir="ltr">{data.trader?.["Phone 1"]}</span>
+            </div>
+          </div>
+
+          <div className="font-black mt-5 mb-1">لمين</div>
+          <div className="divide-y border rounded-2xl px-4">
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">الزبون</span>
+              <span className="font-black">{parcel["Customer Name"]}</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">تلفونو</span>
+              <span className="font-black" dir="ltr">{parcel["Customer Phone"]}</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">العنوان</span>
+              <span className="font-black">{parcel["Area"]} - {parcel["Customer Address"]}</span>
+            </div>
+          </div>
+
+          <div className="font-black mt-5 mb-1">المحتوى</div>
+          <div className="divide-y border rounded-2xl px-4">
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">البضاعة</span>
+              <span className="font-black">{parcel["Items Description"]}</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">الكمية</span>
+              <span className="font-black">{parcel["Quantity"]} قطعة</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">الوزن الفعلي</span>
+              <span className="font-black">{parcel["Weight Actual"]}</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">قابل للكسر</span>
+              <span className="font-black">{parcel["Fragile"] === "Yes" ? "ايه" : "لا"}</span>
+            </div>
+            {parcel["Note"] && (
+              <div className="flex justify-between py-3">
+                <span className="text-neutral-500">ملاحظة الشحن</span>
+                <span className="font-black">{parcel["Note"]}</span>
+              </div>
+            )}
+            {parcel["Inspection Note"] && (
+              <div className="flex justify-between py-3">
+                <span className="text-neutral-500">ملاحظة الكشف</span>
+                <span className="font-black">{parcel["Inspection Note"]}</span>
+              </div>
+            )}
+          </div>
+
+          <div className="font-black mt-5 mb-1">المصاري</div>
+          <div className="divide-y border rounded-2xl px-4">
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">قيمة الأوردر بلا توصيل</span>
+              <span className="font-black">{parcel["Order Value"]}</span>
+            </div>
+            <div className="flex justify-between py-3">
+              <span className="text-neutral-500">كلفة التوصيل</span>
+              <span className="font-black">{parcel["Delivery Cost"]}</span>
+            </div>
+          </div>
+
+          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center mt-4">
+            <div className="text-sm text-neutral-500">المبلغ المطلوب عند التسليم</div>
+            <div className="font-black text-2xl mt-1">
+              {parcel["COD Amount"]} {parcel["COD Currency"] === "USD" ? "$" : "ل.ل"}
+            </div>
+          </div>
+
+          <div className="font-black mt-6 mb-2">الحركات</div>
+          <div className="space-y-2">
+            {data.movements.map(function (movement, index) {
+              return (
+                <div key={index} className="border rounded-2xl p-3">
+                  <p className="font-black">{movement["Movement Type"]}</p>
+                  <p className="text-sm text-neutral-500">
+                    من {movement["From Location"]} إلى {movement["To Location"]}
+                  </p>
+                  <p className="text-sm text-neutral-500">
+                    الكمية: {movement["Quantity Moved"]} - عملها: {movement["Done By"]}
+                  </p>
+                </div>
+              )
+            })}
+          </div>
+        </div>
       </div>
     </div>
   )
