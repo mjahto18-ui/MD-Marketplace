@@ -206,6 +206,10 @@ if (weightUnit === "g") {
             margin: 0;
             padding: 0;
           }
+          
+          .print-hide {
+         display: none !important;
+         }
 
           body * {
             visibility: hidden;
@@ -220,7 +224,7 @@ if (weightUnit === "g") {
           }
 
             #label-print {
-            position: fixed;
+            position: absolute;
             top: -3mm;
             left: 4mm;
             width: 93mm;
@@ -236,9 +240,9 @@ if (weightUnit === "g") {
         }
       `}</style>
 
-      <h1 className="text-2xl font-black mb-4">استلام Express</h1>
+       <h1 className="print-hide text-2xl font-black mb-4">استلام Express</h1>
 
-      <div className="space-y-3">
+      <div className="print-hide space-y-3">
         <label className="block">
           التاجر / الصفحة / الشركة *
           <select
