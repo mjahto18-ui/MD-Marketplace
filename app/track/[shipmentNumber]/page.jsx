@@ -46,15 +46,78 @@ export default function TrackResultPage() {
   const parcel = data.parcel
 
   if (!data.isAdmin) {
-    return (
-      <div dir="rtl" className="p-4 max-w-md mx-auto">
-        <h1 className="text-2xl font-black mb-4">تتبع الطرد</h1>
+    const statusText = {
+      "In Warehouse": "بالمستودع",
+      "With Driver": "عم يتحضّر للتسليم",
+      "Out for Delivery": "خرج للتسليم"
+    }[parcel["Status"]] || parcel["Status"]
 
-        <div className="border rounded p-4 space-y-2">
-          <p>رقم الشحنة: {parcel["Shipment Number"]}</p>
-          <p>المنطقة: {parcel["Area"]}</p>
-          <p>الكمية: {parcel["Quantity"]} قطعة</p>
-          <p className="font-black">الحالة: {parcel["Status"]}</p>
+    const outForDelivery = parcel["Status"] === "Out for Delivery"
+
+    return (
+      <div dir="rtl" className="min-h-screen bg-neutral-100 p-4">
+        <div className="max-w-md mx-auto bg-white rounded-3xl shadow-lg overflow-hidden">
+          <div className="bg-black text-white p-5 flex items-center justify-between">
+            <div>
+              <div className="font-black text-xl">MD Express</div>
+              <div className="text-sm text-neutral-300">{parcel["Shipment Number"]}</div>
+            </div>
+            <img src="/logo.png" alt="MD Marketplace" style={{ width: "52px", height: "auto" }} />
+          </div>
+
+          <div className="p-5">
+            <div className="text-center py-3">
+              <div className="text-sm text-neutral-500">حالة الطرد</div>
+              <div className="font-black text-3xl mt-1">{statusText}</div>
+            </div>
+
+            <div className="flex items-center gap-2 my-5">
+              <div className="flex-1 text-center">
+                <div className="h-2 rounded-full bg-amber-500"></div>
+                <div className="text-xs mt-2 font-bold">بالمستودع</div>
+              </div>
+              <div className="flex-1 text-center">
+                <div className={outForDelivery ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
+                <div className="text-xs mt-2 font-bold">خرج للتسليم</div>
+              </div>
+              <div className="flex-1 text-center">
+                <div className="h-2 rounded-full bg-neutral-200"></div>
+                <div className="text-xs mt-2 font-bold">تسلّم</div>
+              </div>
+            </div>
+
+            <div className="divide-y">
+              <div className="flex justify-between py-3">
+                <span className="text-neutral-500">من</span>
+                <span className="font-black">{parcel["From"]}</span>
+              </div>
+              <div className="flex justify-between py-3">
+                <span className="text-neutral-500">المنطقة</span>
+                <span className="font-black">{parcel["Area"]}</span>
+              </div>
+              <div className="flex justify-between py-3">
+                <span className="text-neutral-500">الكمية</span>
+                <span className="font-black">{parcel["Quantity"]} قطعة</span>
+              </div>
+              {parcel["Driver Name"] && (
+                <div className="flex justify-between py-3">
+                  <span className="text-neutral-500">السائق</span>
+                  <span className="font-black">{parcel["Driver Name"]}</span>
+                </div>
+              )}
+            </div>
+
+            <div className="bg-amber-50 border border-amber-200 rounded-2xl p-4 text-center mt-4">
+              <div className="text-sm text-neutral-500">المبلغ المطلوب عند التسليم</div>
+              <div className="font-black text-2xl mt-1">
+                {parcel["COD Amount"]} {parcel["COD Currency"] === "USD" ? "$" : "ل.ل"}
+              </div>
+            </div>
+
+            <div className="text-center text-sm text-neutral-500 mt-5">
+              للمراجعة يرجى التواصل على الرقم 81169919
+            </div>
+          </div>
         </div>
       </div>
     )
