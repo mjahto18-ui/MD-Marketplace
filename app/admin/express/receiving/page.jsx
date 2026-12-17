@@ -487,18 +487,21 @@ if (weightUnit === "g") {
 
       {shipmentNumber && (
           <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
-          <img
-            src="/logo.png"
-            alt="MD Marketplace"
-            className="mx-auto"
-            style={{ width: "70px", height: "auto" }}
-          />
-          <div className="font-black text-xl">MD Express</div>
-          <div className="font-black">{form.Area}</div>
+                    <div className="flex items-center justify-between">
+            <img
+              src="/logo.png"
+              alt="MD Marketplace"
+              style={{ width: "55px", height: "auto" }}
+            />
+            <div className="text-left">
+              <div className="font-black text-xl">MD Express</div>
+              <div className="font-black">{form.Area}</div>
+            </div>
+          </div>
           <canvas ref={barcodeRef} className="mx-auto mt-2"></canvas>
           <div className="text-xs">للمراجعة يرجى التواصل على الرقم 81169919</div>
 
-          <div className="text-right mt-6 space-y-1">
+          <div className="text-right mt-3 space-y-1">
             <p>من: {selectedTrader?.["Name"]}</p>
             <p>إلى: {form["Customer Name"]}</p>
             <p>{form["Area"]} - {form["Customer Address"]}</p>
@@ -512,7 +515,7 @@ if (weightUnit === "g") {
             
           </div>
 
-          <div className="mt-10 flex justify-center">
+          <div className="mt-4 flex justify-center">
             <QRCodeCanvas
               value={"https://www.md-marketplace.store/track/" + shipmentNumber}
               size={90}
