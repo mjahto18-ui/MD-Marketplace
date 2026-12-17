@@ -214,11 +214,11 @@ if (weightUnit === "g") {
 
             #label-print {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100mm;
-            height: 150mm;
-            padding: 5mm;
+            top: -2mm;
+            left: 3mm;
+            width: 94mm;
+            height: 148mm;
+            padding: 3mm;
             box-sizing: border-box;
           }
 
