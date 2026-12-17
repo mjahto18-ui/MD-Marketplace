@@ -199,7 +199,14 @@ if (weightUnit === "g") {
           background: white;
           color: black;
         }
-        @media print {
+                @media print {
+          html, body {
+            height: 150mm;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+          }
+
           body * {
             visibility: hidden;
           }
@@ -213,10 +220,10 @@ if (weightUnit === "g") {
           }
 
             #label-print {
-            position: absolute;
-            top: -2mm;
-            left: 3mm;
-            width: 94mm;
+            position: fixed;
+            top: -3mm;
+            left: 4mm;
+            width: 93mm;
             height: 148mm;
             padding: 3mm;
             box-sizing: border-box;
