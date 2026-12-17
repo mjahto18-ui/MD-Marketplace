@@ -98,31 +98,46 @@ export default function ExpressReceivingPage() {
     setShowConfirm(true)
   }
 
-  async function confirmAndPrint() {
+    async function confirmAndPrint() {
     setLoading(true)
 
-    const res = await fetch("/api/admin/express/receiving", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify(form)
-    })
+    try {
+      const res = await fetch("/api/admin/express/receiving", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify(form)
+      })
 
-    const data = await res.json()
-    setLoading(false)
+      const text = await res.text()
+      let data = {}
 
-    if (!res.ok) {
-      alert(data.error || data.message || "صار في غلط")
-      return
+      try {
+        data = JSON.parse(text)
+      } catch (e) {
+        alert("الـ API ما رد JSON، رد هيك: " + text.slice(0, 200))
+        setLoading(false)
+        return
+      }
+
+      setLoading(false)
+
+      if (!res.ok) {
+        alert(data.error || data.message || "صار في غلط")
+        return
+      }
+
+      setShowConfirm(false)
+      setShipmentNumber(data.shipmentNumber)
+
+      setTimeout(function () {
+        window.print()
+      }, 500)
+    } catch (err) {
+      setLoading(false)
+      alert("ما وصل للـ API: " + err.message)
     }
-
-    setShowConfirm(false)
-    setShipmentNumber(data.shipmentNumber)
-
-    setTimeout(function () {
-      window.print()
-    }, 500)
   }
 
   const selectedTrader = traders.find(function (trader) {
@@ -362,7 +377,7 @@ export default function ExpressReceivingPage() {
 
       {showConfirm && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white p-5 rounded max-w-md w-full">
+          <div className="bg-white text-black p-5 rounded max-w-md w-full">
             <h2 className="text-xl font-black mb-3">استلمت صح؟</h2>
 
             <div className="space-y-1">
@@ -387,7 +402,7 @@ export default function ExpressReceivingPage() {
 
             <button
               onClick={() => setShowConfirm(false)}
-              className="w-full border p-3 rounded font-black mt-2"
+              className="w-full border bg-white text-black p-3 rounded font-black mt-2"
             >
               لا، في غلط - ارجع صحح
             </button>
@@ -396,7 +411,7 @@ export default function ExpressReceivingPage() {
       )}
 
       {shipmentNumber && (
-        <div id="label-print" className="bg-white border mt-6 p-4 text-center">
+        <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
           <div className="font-black text-xl">MD Express</div>
           <div className="font-black">{form.Area}</div>
           <canvas ref={barcodeRef} className="mx-auto mt-2"></canvas>
