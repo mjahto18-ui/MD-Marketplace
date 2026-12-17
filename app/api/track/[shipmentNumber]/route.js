@@ -64,6 +64,12 @@ export async function GET(req, { params }) {
       return NextResponse.json({ error: "Not found" }, { status: 404 })
     }
 
+        const { data: trader } = await supabase
+      .from("express_traders")
+      .select('"Trader ID", "Name", "Type", "Phone 1"')
+      .eq("Trader ID", receiving["Trader ID"])
+      .maybeSingle()
+
     const isAdmin = await checkAdmin(supabase)
 
     if (!isAdmin) {
@@ -76,19 +82,15 @@ export async function GET(req, { params }) {
         isAdmin: false,
         parcel: {
           "Shipment Number": receiving["Shipment Number"],
+          "From": trader?.["Name"] || null,
           "Area": receiving["Area"],
           "Quantity": receiving["Quantity"],
+          "COD Amount": receiving["COD Amount"],
+          "COD Currency": receiving["COD Currency"],
           "Status": receiving["Status"]
         }
       })
     }
-
-    const { data: trader } = await supabase
-      .from("express_traders")
-      .select('"Trader ID", "Name", "Type", "Phone 1"')
-      .eq("Trader ID", receiving["Trader ID"])
-      .maybeSingle()
-
     const { data: inventory } = await supabase
       .from("express_inventory")
       .select("*")
