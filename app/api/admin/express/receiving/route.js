@@ -29,6 +29,7 @@ export async function POST(req) {
     const weightActual = body["Weight Actual"] || null
     const fragile = body["Fragile"] || "No"
     const codAmount = Number(body["COD Amount"] || 0)
+    const codCurrency = body["COD Currency"] || "USD"
     const deliveryCost = body["Delivery Cost"] || null
     const orderValue = Number(body["Order Value"] || 0)
     const inspectionStatus = body["Inspection Status"] || "مقبول"
@@ -77,6 +78,7 @@ export async function POST(req) {
           "Weight Actual": weightActual,
           "Fragile": fragile,
           "COD Amount": codAmount,
+          "COD Currency": codCurrency,
           "Delivery Cost": deliveryCost,
           "Order Value": orderValue,
           "Inspection Status": inspectionStatus,
