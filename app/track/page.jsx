@@ -65,7 +65,7 @@ export default function TrackPage() {
             href="/shop"
             className="block w-full border-2 border-neutral-200 text-black p-4 rounded-2xl font-black text-center mt-3"
           >
-            رجوع للشوب
+            رجوع
           </Link>
         </div>
       </div>
