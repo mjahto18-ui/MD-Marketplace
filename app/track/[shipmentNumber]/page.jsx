@@ -150,26 +150,26 @@ export default function TrackResultPage() {
             )}
           </div>
 
-          <div className="font-black mt-4 mb-1">من مين</div>
+          <div className="font-black mt-4 mb-1">من</div>
           <div className="divide-y border rounded-2xl px-4">
             <div className="flex justify-between py-3">
               <span className="text-neutral-500">التاجر</span>
               <span className="font-black">{data.trader?.["Name"]}</span>
             </div>
             <div className="flex justify-between py-3">
-              <span className="text-neutral-500">تلفونو</span>
+              <span className="text-neutral-500">هاتف التاجر</span>
               <span className="font-black" dir="ltr">{data.trader?.["Phone 1"]}</span>
             </div>
           </div>
 
-          <div className="font-black mt-5 mb-1">لمين</div>
+          <div className="font-black mt-5 mb-1">إلى</div>
           <div className="divide-y border rounded-2xl px-4">
             <div className="flex justify-between py-3">
-              <span className="text-neutral-500">الزبون</span>
+              <span className="text-neutral-500">العميل</span>
               <span className="font-black">{parcel["Customer Name"]}</span>
             </div>
             <div className="flex justify-between py-3">
-              <span className="text-neutral-500">تلفونو</span>
+              <span className="text-neutral-500">هاتف العميل</span>
               <span className="font-black" dir="ltr">{parcel["Customer Phone"]}</span>
             </div>
             <div className="flex justify-between py-3">
@@ -178,10 +178,10 @@ export default function TrackResultPage() {
             </div>
           </div>
 
-          <div className="font-black mt-5 mb-1">المحتوى</div>
+          <div className="font-black mt-5 mb-1">محتوى الطرد</div>
           <div className="divide-y border rounded-2xl px-4">
             <div className="flex justify-between py-3">
-              <span className="text-neutral-500">البضاعة</span>
+              <span className="text-neutral-500">نوع البضاعة</span>
               <span className="font-black">{parcel["Items Description"]}</span>
             </div>
             <div className="flex justify-between py-3">
@@ -210,7 +210,7 @@ export default function TrackResultPage() {
             )}
           </div>
 
-          <div className="font-black mt-5 mb-1">المصاري</div>
+          <div className="font-black mt-5 mb-1">قيمة الاوردر</div>
           <div className="divide-y border rounded-2xl px-4">
             <div className="flex justify-between py-3">
               <span className="text-neutral-500">قيمة الأوردر بلا توصيل</span>
