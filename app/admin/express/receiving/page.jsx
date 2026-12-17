@@ -76,7 +76,12 @@ export default function ExpressReceivingPage() {
     })
   }
 
-  function checkBeforeConfirm() {
+    function checkBeforeConfirm() {
+    if (shipmentNumber) {
+      alert("هيدا الطرد انستلم وانطبع، اكبس استلام جديد")
+      return
+    }
+
     if (!form["Trader ID"]) {
       alert("اختار التاجر")
       return
@@ -98,6 +103,33 @@ export default function ExpressReceivingPage() {
     }
 
     setShowConfirm(true)
+  }
+
+    function newReceiving() {
+    setForm({
+      "Trader ID": "",
+      "Receipt Number": "",
+      "Customer Name": "",
+      "Customer Phone": "",
+      "Customer Address": "",
+      "Area": "",
+      "Note": "",
+      "Items Description": "",
+      "Quantity": 1,
+      "Weight Declared": "",
+      "Weight Actual": "",
+      "Fragile": "No",
+      "COD Amount": "",
+      "COD Currency": "USD",
+      "Delivery Cost": "",
+      "Order Value": "",
+      "Inspection Status": "مقبول",
+      "Inspection Note": "",
+      "Inspected By": ""
+    })
+    setShipmentNumber("")
+    setWeightUnit("kg")
+    setShowConfirm(false)
   }
 
     async function confirmAndPrint() {
@@ -152,9 +184,12 @@ if (weightUnit === "g") {
     }
   }
 
-  const selectedTrader = traders.find(function (trader) {
+  const selectedTrader = traders.find(function (trader) {   
     return trader["Trader ID"] === form["Trader ID"]
   })
+  const codAmount = Number(form["COD Amount"] || 0)
+  const codUsd = form["COD Currency"] === "USD" ? codAmount : codAmount / 90000
+  const codLbp = form["COD Currency"] === "USD" ? codAmount * 90000 : codAmount
 
   return (
     
@@ -169,17 +204,22 @@ if (weightUnit === "g") {
             visibility: hidden;
           }
 
+          #label-print button {
+           display: none;
+          }
+
           #label-print, #label-print * {
             visibility: visible;
           }
 
-          #label-print {
+            #label-print {
             position: absolute;
             top: 0;
-            right: 0;
+            left: 0;
             width: 100mm;
             height: 150mm;
             padding: 5mm;
+            box-sizing: border-box;
           }
 
           @page {
@@ -211,7 +251,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          رقم الوصل اللي اجا مع البضاعة
+          رقم الوصل الأساسي
           <input
             className="w-full border p-3 rounded"
             value={form["Receipt Number"]}
@@ -220,7 +260,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          اسم الزبون *
+          اسم العميل *
           <input
             className="w-full border p-3 rounded"
             value={form["Customer Name"]}
@@ -229,7 +269,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          تلفون الزبون *
+          هاتف العميل *
           <input
             className="w-full border p-3 rounded"
             value={form["Customer Phone"]}
@@ -238,7 +278,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          عنوان الزبون
+          عنوان العميل
           <input
             className="w-full border p-3 rounded"
             value={form["Customer Address"]}
@@ -247,17 +287,17 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          المنطقة - الميناء ولا المنية؟ اكتبها كاملة
+          المنطقة 
           <input
             className="w-full border p-3 rounded"
-            placeholder="الميناء"
+            placeholder="مثلا الميناء"
             value={form["Area"]}
             onChange={(e) => updateField("Area", e.target.value)}
           />
         </label>
 
         <label className="block">
-          شو فيها البضاعة؟
+          محتوى البضاعة؟
           <input
             className="w-full border p-3 rounded"
             value={form["Items Description"]}
@@ -266,7 +306,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          شو مكتوب عالوصل كملاحظة؟
+          ملاحظات من شركة الشحن
           <input
             className="w-full border p-3 rounded"
             value={form["Note"]}
@@ -298,7 +338,7 @@ if (weightUnit === "g") {
           </label>
 
                     <label className="block">
-            وحدة الوزن
+            KG/G
             <select
               className="w-full border p-3 rounded"
               value={weightUnit}
@@ -310,7 +350,7 @@ if (weightUnit === "g") {
           </label>
 
           <label className="block">
-            الوزن المكتوب عالوصل
+            الوزن المسجل
             <input
               type="number"
               className="w-full border p-3 rounded"
@@ -320,7 +360,7 @@ if (weightUnit === "g") {
           </label>
 
           <label className="block">
-            الوزن الفعلي عالميزان *
+            الوزن الفعلي ان وجد *
             <input
               type="number"
               className="w-full border p-3 rounded"
@@ -330,7 +370,7 @@ if (weightUnit === "g") {
           </label>
 
           <label className="block">
-            قيمة البضاعة
+            قيمة الاوردر دون توصيل
             <input
               type="number"
               className="w-full border p-3 rounded"
@@ -340,7 +380,7 @@ if (weightUnit === "g") {
           </label>
 
           <label className="block">
-            تكلفة التوصيل
+            كلفة التوصيل
             <input
               type="number"
               className="w-full border p-3 rounded"
@@ -350,7 +390,7 @@ if (weightUnit === "g") {
           </label>
 
           <label className="block">
-            كم لازم نقبض من الزبون؟ COD
+            مجموع الاوردر 
             <input
               type="number"
               className="w-full border p-3 rounded"
@@ -359,7 +399,7 @@ if (weightUnit === "g") {
             />
           </label>
                     <label className="block">
-            عملة المبلغ
+            نوع العملة
             <select
               className="w-full border p-3 rounded"
               value={form["COD Currency"]}
@@ -385,7 +425,7 @@ if (weightUnit === "g") {
         </div>
 
         <label className="block">
-          ملاحظة الكشف - شو لقينا بس فتحنا؟
+          ملاحظة الكشف - محتوى الكشف 
           <input
             className="w-full border p-3 rounded"
             value={form["Inspection Note"]}
@@ -394,7 +434,7 @@ if (weightUnit === "g") {
         </label>
 
         <label className="block">
-          مين كشف؟
+          اسم المسؤول عن استلام الطرد؟
           <input
             className="w-full border p-3 rounded"
             value={form["Inspected By"]}
@@ -406,7 +446,7 @@ if (weightUnit === "g") {
           onClick={checkBeforeConfirm}
           className="w-full bg-black text-white p-4 rounded font-black"
         >
-          مراجعة قبل الطبع
+          مراجعة قبل الموافقة
         </button>
       </div>
 
@@ -446,11 +486,17 @@ if (weightUnit === "g") {
       )}
 
       {shipmentNumber && (
-        <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
+          <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
+          <img
+            src="/logo.png"
+            alt="MD Marketplace"
+            className="mx-auto"
+            style={{ width: "70px", height: "auto" }}
+          />
           <div className="font-black text-xl">MD Express</div>
           <div className="font-black">{form.Area}</div>
           <canvas ref={barcodeRef} className="mx-auto mt-2"></canvas>
-          <div className="text-xs">للموظف - مسح الحركة</div>
+          <div className="text-xs">للمراجعة يرجى التواصل على الرقم 81169919</div>
 
           <div className="text-right mt-6 space-y-1">
             <p>من: {selectedTrader?.["Name"]}</p>
@@ -459,7 +505,11 @@ if (weightUnit === "g") {
             <p dir="ltr">{form["Customer Phone"]}</p>
             <p>البضاعة: {form["Items Description"]} - {form["Quantity"]} قطعة</p>
             {form["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
-            <p className="font-black">COD: {form["COD Amount"]}</p>
+            {form["Note"] && <p className="text-sm">ملاحظة: {form["Note"]}</p>}
+             <p className="font-black">
+             المبلغ المطلوب: {codUsd.toFixed(2)}$ / {codLbp.toLocaleString()} ل.ل
+               </p>
+            
           </div>
 
           <div className="mt-10 flex justify-center">
@@ -468,7 +518,14 @@ if (weightUnit === "g") {
               size={90}
             />
           </div>
-          <div className="text-xs">للزبون - تتبع شحنتك</div>
+                    <div className="text-xs">تفاصيل الطرد</div>
+
+          <button
+            onClick={newReceiving}
+            className="w-full bg-black text-white p-3 rounded font-black mt-4"
+          >
+            استلام جديد
+          </button>
         </div>
       )}
     </div>
