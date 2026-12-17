@@ -29,7 +29,8 @@ export default function ExpressMainPage() {
         width: 2,
         height: 70,
         displayValue: true,
-        fontSize: 16
+        fontSize: 16,
+        margin: 5
       })
     }
   }, [printOrder])
@@ -43,6 +44,13 @@ export default function ExpressMainPage() {
     if (status === "Received") return "استلمناه"
     if (status === "Rejected") return "مرفوض"
     return status
+  }
+
+  function countByStatus(status) {
+    if (status === "الكل") return orders.length
+    return orders.filter(function (order) {
+      return order["Inventory Status"] === status
+    }).length
   }
 
   function amountText(order) {
@@ -73,17 +81,42 @@ export default function ExpressMainPage() {
       <style>{`
         input, select { background: white; color: black; }
         @media print {
-          .print-hide { display: none !important; }
-          .print-label {
+          html, body {
+            height: 150mm;
+            overflow: hidden;
+            margin: 0;
+            padding: 0;
+          }
+
+          .print-hide {
+            display: none !important;
+          }
+
+          body * {
+            visibility: hidden;
+          }
+
+          #label-print button {
+            display: none;
+          }
+
+          #label-print, #label-print * {
+            visibility: visible;
+          }
+
+          #label-print {
             position: absolute;
             top: -3mm;
             left: 4mm;
             width: 93mm;
             height: 148mm;
             padding: 3mm;
-            border: 2px solid black;
-            background: white;
-            color: black;
+            box-sizing: border-box;
+          }
+
+          @page {
+            size: 100mm 150mm;
+            margin: 0;
           }
         }
       `}</style>
@@ -118,12 +151,12 @@ export default function ExpressMainPage() {
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            <option value="الكل">كل الحالات</option>
-            <option value="In Warehouse">بالمستودع</option>
-            <option value="Sorting">عم ينفرز</option>
-            <option value="With Driver">مع السائق</option>
-            <option value="Delivered">تسلّم</option>
-            <option value="Returned">رجع</option>
+            <option value="الكل">الكل ({countByStatus("الكل")})</option>
+            <option value="In Warehouse">بالمستودع ({countByStatus("In Warehouse")})</option>
+            <option value="Sorting">عم ينفرز ({countByStatus("Sorting")})</option>
+            <option value="With Driver">مع السائق ({countByStatus("With Driver")})</option>
+            <option value="Delivered">تسلّم ({countByStatus("Delivered")})</option>
+            <option value="Returned">رجع ({countByStatus("Returned")})</option>
           </select>
         </div>
 
@@ -184,53 +217,59 @@ export default function ExpressMainPage() {
       </div>
 
       {printOrder && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 print-hide" style={{ zIndex: 50 }}>
-          <div className="bg-white text-black rounded-3xl p-5 w-full max-w-md">
-            <div className="font-black text-lg mb-3">معاينة الليبل</div>
-            <div className="space-y-3">
-              <button onClick={() => window.print()} className="w-full bg-green-600 text-white p-4 rounded-2xl font-black">
-                اطبع
-              </button>
-              <button onClick={() => setPrintOrder(null)} className="w-full border-2 border-neutral-200 p-4 rounded-2xl font-black">
-                سكّر
-              </button>
+        <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center max-w-2xl mx-auto">
+          <div className="flex items-center justify-between">
+            <img
+              src="/logo.png"
+              alt="MD Marketplace"
+              style={{ width: "55px", height: "auto" }}
+            />
+            <div className="text-left">
+              <div className="font-black text-xl">MD Express</div>
+              <div className="font-black">{printOrder["Area"]}</div>
             </div>
           </div>
-        </div>
-      )}
+          <canvas ref={barcodeRef} className="mx-auto mt-2"></canvas>
+          <div className="text-xs">للمراجعة يرجى التواصل على الرقم 81169919</div>
 
-      {printOrder && (
-        <div className="print-label" dir="rtl" style={{ background: "white", color: "black" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "2px solid black", paddingBottom: "8px" }}>
-            <div>
-              <div style={{ fontWeight: 900, fontSize: "22px" }}>MD Express</div>
-              <div style={{ fontWeight: 900, fontSize: "20px" }}>{printOrder["Area"]}</div>
-            </div>
-            <img src="/logo.png" alt="MD Marketplace" style={{ width: "60px", height: "auto" }} />
+          <div className="text-right mt-3 space-y-1">
+            <p>من: {printOrder["Trader Name"]}</p>
+            <p>إلى: {printOrder["Customer Name"]}</p>
+            <p>{printOrder["Area"]} - {printOrder["Customer Address"]}</p>
+            <p dir="ltr">{printOrder["Customer Phone"]}</p>
+            <p>البضاعة: {printOrder["Items Description"]} - {printOrder["Quantity"]} قطعة</p>
+            {printOrder["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
+            {printOrder["Note"] && <p className="text-sm">ملاحظة: {printOrder["Note"]}</p>}
+            <p className="font-black">
+              المبلغ المطلوب: {printOrder["COD Currency"] === "USD"
+                ? Number(printOrder["COD Amount"] || 0).toFixed(2)
+                : (Number(printOrder["COD Amount"] || 0) / 90000).toFixed(2)}$ / {printOrder["COD Currency"] === "USD"
+                ? (Number(printOrder["COD Amount"] || 0) * 90000).toLocaleString()
+                : Number(printOrder["COD Amount"] || 0).toLocaleString()} ل.ل
+            </p>
           </div>
 
-          <div style={{ marginTop: "10px", fontSize: "17px", lineHeight: 1.7 }}>
-            <div><b>المتجر:</b> {printOrder["Trader Name"]}</div>
-            <div><b>الزبون:</b> {printOrder["Customer Name"]}</div>
-            <div><b>التلفون:</b> <span dir="ltr">{printOrder["Customer Phone"]}</span></div>
-            <div><b>العنوان:</b> {printOrder["Customer Address"]}</div>
-            <div><b>الكمية:</b> {printOrder["Quantity"]}</div>
-            <div><b>المبلغ:</b> {amountText(printOrder)}</div>
-            {printOrder["Note"] && <div><b>ملاحظة:</b> {printOrder["Note"]}</div>}
-            <div><b>للمراجعة:</b> <span dir="ltr">81169919</span></div>
-          </div>
-
-          <div style={{ textAlign: "center", marginTop: "14px" }}>
-            <canvas ref={barcodeRef}></canvas>
-          </div>
-
-          <div style={{ textAlign: "center", marginTop: "30px" }}>
+          <div className="mt-4 flex justify-center">
             <QRCodeCanvas
               value={"https://www.md-marketplace.store/track/" + printOrder["Shipment Number"]}
-              size={110}
+              size={90}
             />
-            <div style={{ fontWeight: 900, marginTop: "6px" }}>تتبّع شحنتك</div>
           </div>
+          <div className="text-xs">تفاصيل الطرد</div>
+
+          <button
+            onClick={() => window.print()}
+            className="w-full bg-green-600 text-white p-3 rounded font-black mt-4"
+          >
+            اطبع
+          </button>
+
+          <button
+            onClick={() => setPrintOrder(null)}
+            className="w-full bg-black text-white p-3 rounded font-black mt-2"
+          >
+            سكّر
+          </button>
         </div>
       )}
     </div>
