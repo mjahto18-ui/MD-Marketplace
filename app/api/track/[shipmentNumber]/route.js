@@ -46,6 +46,7 @@ async function checkAdmin(supabase) {
   if (user.Role === "Customer") return false
 
   return true
+}
 
 export async function GET(req, { params }) {
   try {
