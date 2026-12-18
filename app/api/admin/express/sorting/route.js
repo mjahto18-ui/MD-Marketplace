@@ -78,7 +78,7 @@ export async function POST(req) {
     const receivingUpdateResult = await supabase
       .from("express_receiving")
       .update({
-        "Inventory Status": "Sorting"
+       "Status": "Sorting"
       })
       .eq("Receiving ID", order["Receiving ID"])
 
