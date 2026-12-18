@@ -127,6 +127,12 @@ export default function ExpressStandsPage() {
       `}</style>
 
       <div className="max-w-2xl mx-auto print-hide">
+        <button
+    onClick={() => window.location.href = "/admin/express"}
+    className="bg-black border border-yellow-500/30 text-yellow-400 px-4 py-2 rounded-full font-black text-sm mb-4"
+  >
+    ← رجوع ل Express
+  </button>
         <div className="bg-black text-white rounded-3xl shadow-lg p-5 flex items-center justify-between mb-4">
           <div>
             <div className="font-black text-xl">MD Express</div>
