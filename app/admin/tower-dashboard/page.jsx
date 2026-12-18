@@ -391,6 +391,15 @@ style={{ background: "#1A1A1A", borderRadius: 20, padding: 16, border: "1px soli
 </div>
 <span style={{ background: "#FF4444", color: "#fff", padding: "8px 16px", borderRadius: 999, fontWeight: 800, fontSize: 13 }}>فتح الكاش بندينغ →</span>
 </div>
+            {/* === كارت MD Express - بيفتح صفحة الشحن === */}
+      <div onClick={() => window.location.href = "/admin/express"}
+        style={{ background: "#1A1A1A", borderRadius: 20, padding: 16, border: "1px solid #FFD70033", marginBottom: 16, cursor: "pointer", display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
+        <div>
+          <b style={{ fontSize: 17 }}>📦 MD Express - الشحن</b>
+          <div style={{ color: "#aaa", fontSize: 12, marginTop: 4 }}>استلام وفرز وستاندات وتجار</div>
+        </div>
+        <span style={{ background: "#FFD700", color: "#000", padding: "8px 16px", borderRadius: 999, fontWeight: 800, fontSize: 13 }}>فتح Express →</span>
+      </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill,minmax(190px,1fr))", gap: 12, marginBottom: 16 }}>
         <Card title="محفظتي - الباقي" value={wallet.remaining.toLocaleString()} sub={`اشتغلت ${wallet.earned.toLocaleString()} - اندفع ${wallet.paid.toLocaleString()}`} color="#7CFC00" box="wallet" />
