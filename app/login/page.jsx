@@ -2,7 +2,7 @@
 import { useState, useEffect } from "react";
 import Image from "next/image";
 import {
-  User, Lock, Phone, MapPin, Home, Mail, ShoppingCart, LogIn, UserPlus, Eye, MessageCircle, ChevronRight, Shield, Zap, BadgeCheck, MapPinned, X, Info,
+    User, Lock, Phone, MapPin, Home, Mail, ShoppingCart, Package, LogIn, UserPlus, Eye, MessageCircle, ChevronRight, Shield, Zap, BadgeCheck, MapPinned, X, Info,
 } from "lucide-react";
 
 export default function LoginPage() {
