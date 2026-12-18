@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react"
 import { createClient } from "@supabase/supabase-js"
 import { QRCodeCanvas } from "qrcode.react"
 import JsBarcode from "jsbarcode"
+import { Wine } from "lucide-react"
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -549,7 +550,12 @@ export default function ExpressReceivingPage() {
             <p>{form["Area"]} - {form["Customer Address"]}</p>
             <p dir="ltr">{form["Customer Phone"]}</p>
             <p>البضاعة: {form["Items Description"]} - {form["Quantity"]} قطعة</p>
-            {form["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
+             {form["Fragile"] === "Yes" && (
+           <p className="font-black text-xl flex items-center gap-2">
+          <Wine size={32} strokeWidth={2.5} />
+          قابل للكسر
+       </p>
+       )}
             {form["Note"] && <p className="text-sm">ملاحظة: {form["Note"]}</p>}
             <p className="font-black">
               المبلغ المطلوب: {codUsd.toFixed(2)}$ / {codLbp.toLocaleString()} ل.ل
