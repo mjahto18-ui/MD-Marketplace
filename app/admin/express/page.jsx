@@ -11,6 +11,14 @@ export default function ExpressMainPage() {
   const [printOrder, setPrintOrder] = useState(null)
   const barcodeRef = useRef(null)
 
+    function goBack() {
+    if (window.history.length > 1) {
+      window.history.back()
+    } else {
+      window.location.href = "/admin/dashboard"
+    }
+  }
+
   async function loadOrders() {
     const res = await fetch("/api/admin/express/orders")
     const data = await res.json()
@@ -122,6 +130,9 @@ export default function ExpressMainPage() {
       `}</style>
 
       <div className="max-w-2xl mx-auto print-hide">
+        <button onClick={goBack} className="mb-3 bg-black text-yellow-400 border border-yellow-500/40 px-4 py-2 rounded-2xl font-black">
+          رجوع
+        </button>
         <div className="bg-black text-white rounded-3xl shadow-lg p-5 flex items-center justify-between mb-4">
           <div>
             <div className="font-black text-xl">MD Express</div>
