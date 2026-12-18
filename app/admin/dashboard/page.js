@@ -539,6 +539,7 @@ export default function Dashboard(){
             <OperationItem label="كشف التجار - Merchant Report" href="/admin/merchant-report" icon="🧾" sub="حساب المتاجر + كشف حساب" />
             <OperationItem label="مسؤولين الابراج" href="/admin/geofence-managers" icon="👤" sub="مسؤولين الابراج - service_type" />
             <OperationItem label="اعلان Wallet - Google Wallet" href="/admin/wallet-messages" icon="📣" sub="ابعت عرض لكل الكروت - او لزبون واحد" />
+            <OperationItem label="MD Express - الشحن" href="/admin/express" icon="📦" sub="استلام وفرز وستاندات وتجار" />
            
           </div>
         </section>
