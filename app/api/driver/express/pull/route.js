@@ -169,10 +169,12 @@ export async function POST(req) {
       supabase
         .from("express_inventory")
         .update({
-          "Zone": null,
-          "Status": "With Driver",
-          "Updated Date": new Date().toISOString()
-        })
+  "Zone": null,
+  "Status": "With Driver",
+  "Driver ID": driver["User ID"],
+  "Driver Name": driver.Name,
+  "Updated Date": new Date().toISOString()
+})
         .eq("Inventory ID", inventory["Inventory ID"]),
       supabase
         .from("express_receiving")
