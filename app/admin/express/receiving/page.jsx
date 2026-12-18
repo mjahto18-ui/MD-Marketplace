@@ -482,15 +482,6 @@ export default function ExpressReceivingPage() {
               onChange={(e) => updateField("Inspection Note", e.target.value)}
             />
           </label>
-
-          <label className={labelClass}>
-            اسم المسؤول عن استلام الطرد؟
-            <input
-              className={inputClass}
-              value={form["Inspected By"]}
-              onChange={(e) => updateField("Inspected By", e.target.value)}
-            />
-          </label>
         </div>
 
         <button
