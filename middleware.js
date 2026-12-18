@@ -86,7 +86,9 @@ export async function middleware(request) {
           pathname.startsWith('/admin/tower-dashboard') ||
           pathname.startsWith('/admin/active-orders') ||
           pathname.startsWith('/admin/invite-codes') ||
-          pathname.startsWith('/admin/tower/cash-pending')
+          pathname.startsWith('/admin/tower/cash-pending') ||
+          pathname.startsWith('/admin/express')
+          
         ) {
           return NextResponse.next();
         }
