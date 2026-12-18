@@ -264,7 +264,7 @@ export default function TrackResultPage() {
                     من {movement["From Location"]} إلى {movement["To Location"]}
                   </p>
                   <p className="text-sm text-neutral-500">
-                    الكمية: {movement["Quantity Moved"]} - عملها: {movement["Done By"]}
+                    الكمية: {movement["Quantity Moved"]} - المسؤول: {movement["Done By"]}
                   </p>
                 </div>
               )
