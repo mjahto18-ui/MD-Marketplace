@@ -62,8 +62,15 @@ export default function TrackResultPage() {
       "Delivered": "تسلّم",
       "Returned": "مرتجع للتاجر"
     }[parcel["Status"]] || parcel["Status"]
-    const outForDelivery = parcel["Status"] === "With Driver" || parcel["Status"] === "Delivered"
-    const delivered = parcel["Status"] === "Delivered"
+        const steps = ["استلام شركة الشحن", "تأكيد محتوى الطرد", "قيد التجهيز", "خرج للتسليم", "تسلّم"]
+    const stepIndex = {
+      "Received": 0,
+      "In Warehouse": 1,
+      "Sorting": 2,
+      "With Driver": 3,
+      "Delivered": 4,
+      "Returned": 2
+    }[parcel["Status"]] ?? 0
 
     return (
       <div dir="rtl" className="min-h-screen bg-neutral-100 p-4">
@@ -82,19 +89,15 @@ export default function TrackResultPage() {
               <div className="font-black text-3xl mt-1">{statusText}</div>
             </div>
 
-            <div className="flex items-center gap-2 my-5">
-              <div className="flex-1 text-center">
-                <div className="h-2 rounded-full bg-amber-500"></div>
-                <div className="text-xs mt-2 font-bold">قيد التجهيز</div>
-              </div>
-              <div className="flex-1 text-center">
-                <div className={outForDelivery ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
-                <div className="text-xs mt-2 font-bold">خرج للتسليم</div>
-              </div>
-              <div className="flex-1 text-center">
-                <div className={delivered ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
-                <div className="text-xs mt-2 font-bold">تسلّم</div>
-              </div>
+                        <div className="flex items-start gap-1 my-5">
+              {steps.map(function (step, index) {
+                return (
+                  <div key={step} className="flex-1 text-center">
+                    <div className={index <= stepIndex ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
+                    <div className="text-[10px] leading-tight mt-2 font-bold">{step}</div>
+                  </div>
+                )
+              })}
             </div>
 
             <div className="divide-y">
