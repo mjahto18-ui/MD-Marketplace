@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react"
 import JsBarcode from "jsbarcode"
 import { QRCodeCanvas } from "qrcode.react"
+import { Wine } from "lucide-react"
 
 export default function ExpressMainPage() {
   const [orders, setOrders] = useState([])
@@ -345,7 +346,12 @@ export default function ExpressMainPage() {
             <p>{printOrder["Area"]} - {printOrder["Customer Address"]}</p>
             <p dir="ltr">{printOrder["Customer Phone"]}</p>
             <p>البضاعة: {printOrder["Items Description"]} - {printOrder["Quantity"]} قطعة</p>
-            {printOrder["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
+            {printOrder["Fragile"] === "Yes" && (
+              <p className="font-black text-xl flex items-center gap-2">
+                <Wine size={32} strokeWidth={2.5} />
+                قابل للكسر
+              </p>
+            )}
             {printOrder["Note"] && <p className="text-sm">ملاحظة: {printOrder["Note"]}</p>}
             <p className="font-black">
               المبلغ المطلوب: {printOrder["COD Currency"] === "USD"
