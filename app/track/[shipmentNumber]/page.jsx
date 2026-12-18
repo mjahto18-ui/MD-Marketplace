@@ -10,6 +10,14 @@ export default function TrackResultPage() {
   const [data, setData] = useState(null)
   const [notFound, setNotFound] = useState(false)
 
+    function goBack() {
+    if (window.history.length > 1) {
+      window.history.back()
+    } else {
+      window.location.href = data?.isAdmin ? "/admin/express" : "/shop"
+    }
+  }
+
   useEffect(() => {
     async function loadParcel() {
       const res = await fetch("/api/track/" + shipmentNumber)
@@ -116,6 +124,14 @@ export default function TrackResultPage() {
 
             <div className="text-center text-sm text-neutral-500 mt-5">
               للمراجعة يرجى التواصل على الرقم 81169919
+            </div>
+               <div className="grid grid-cols-2 gap-3 mt-4">
+               <button onClick={goBack} className="bg-black text-yellow-400 font-black py-3 rounded-2xl text-center">
+                رجوع
+              </button>
+              <a href="https://wa.me/96181169919" target="_blank" className="bg-green-600 text-white font-black py-3 rounded-2xl text-center">
+                واتساب
+              </a>
             </div>
           </div>
         </div>
@@ -243,8 +259,12 @@ export default function TrackResultPage() {
                   </p>
                 </div>
               )
-            })}
+                        })}
           </div>
+
+          <button onClick={goBack} className="w-full bg-black text-yellow-400 font-black py-3 rounded-2xl mt-5">
+            رجوع
+          </button>
         </div>
       </div>
     </div>
