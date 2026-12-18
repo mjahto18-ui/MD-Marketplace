@@ -10,6 +10,11 @@ export default function ExpressMainPage() {
   const [statusFilter, setStatusFilter] = useState("الكل")
   const [printOrder, setPrintOrder] = useState(null)
   const barcodeRef = useRef(null)
+  const [showInfo, setShowInfo] = useState(false)
+  const [infoScan, setInfoScan] = useState("")
+  const [cameraOn, setCameraOn] = useState(false)
+  const scannerRef = useRef(null)
+  const infoRef = useRef(null)
 
     function goBack() {
     if (window.history.length > 1) {
@@ -25,6 +30,56 @@ export default function ExpressMainPage() {
     if (data.orders) setOrders(data.orders)
     if (data.error) alert(data.error)
   }
+
+    function openParcel(raw) {
+    const match = String(raw || "").toUpperCase().match(/MD-\d+/)
+    if (!match) {
+      alert("هيدا مش رقم طرد: " + raw)
+      return
+    }
+    window.location.href = "/track/" + match[0]
+  }
+
+  async function toggleCamera() {
+    if (cameraOn) {
+      if (scannerRef.current) {
+        await scannerRef.current.stop().catch(function () {})
+        scannerRef.current = null
+      }
+      setCameraOn(false)
+      return
+    }
+
+    if (!window.Html5Qrcode) {
+      await new Promise(function (resolve, reject) {
+        const s = document.createElement("script")
+        s.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+        s.onload = resolve
+        s.onerror = reject
+        document.head.appendChild(s)
+      })
+    }
+
+    setCameraOn(true)
+    setTimeout(async function () {
+      try {
+        const scanner = new window.Html5Qrcode("info-scanner")
+        scannerRef.current = scanner
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          function (decodedText) {
+            openParcel(decodedText)
+          },
+          function () {}
+        )
+      } catch (e) {
+        alert("ما فتحت الكاميرا - اعطي اذن للكاميرا")
+        setCameraOn(false)
+      }
+    }, 300)
+  }
+
 
   useEffect(() => {
     loadOrders()
@@ -154,7 +209,42 @@ export default function ExpressMainPage() {
           <a href="/admin/express/traders" className="bg-black text-white p-4 rounded-2xl font-black text-lg text-center">
             المتاجر
           </a>
+            <button
+            onClick={() => {
+              setShowInfo(!showInfo)
+              setTimeout(function () {
+                if (infoRef.current) infoRef.current.focus()
+              }, 100)
+            }}
+            className="col-span-2 bg-black text-yellow-400 border border-yellow-500/40 p-4 rounded-2xl font-black text-lg text-center"
+          >
+            🔍 استعلام عن طرد
+          </button>
         </div>
+         {showInfo && (
+  <div className="bg-white text-black rounded-3xl shadow-lg p-4 mb-4 space-y-3">
+    <input
+      ref={infoRef}
+      className="w-full border-4 border-black p-4 rounded-2xl text-center font-black text-xl"
+      placeholder="قوّص الطرد هون"
+      value={infoScan}
+      onChange={(e) => setInfoScan(e.target.value)}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") openParcel(infoScan)
+      }}
+    />
+    <button
+      onClick={toggleCamera}
+      className="w-full bg-black text-white p-3 rounded-2xl font-black"
+    >
+      {cameraOn ? "سكّر الكاميرا" : "📷 افتح الكاميرا"}
+    </button>
+    {cameraOn && (
+      <div id="info-scanner" className="w-full rounded-2xl overflow-hidden"></div>
+    )}
+  </div>
+)}
+
 
         <div className="bg-white text-black rounded-3xl shadow-lg p-4 mb-4 space-y-3">
           <input
