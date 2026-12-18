@@ -18,9 +18,17 @@ export default function ExpressSortingPage() {
     if (data.stands) setStands(data.stands)
   }
 
-  useEffect(() => {
+    useEffect(() => {
     loadStands()
     if (scanRef.current) scanRef.current.focus()
+
+    async function loadMe() {
+      const res = await fetch("/api/admin/me")
+      const data = await res.json()
+      const user = data?.user || data
+      if (user?.name) setDoneBy(user.name)
+    }
+    loadMe()
   }, [])
 
   function focusScan() {
