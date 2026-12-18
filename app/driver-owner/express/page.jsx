@@ -230,6 +230,13 @@ export default function DriverExpressPullPage() {
       `}</style>
 
       <div className="max-w-2xl mx-auto">
+                <a
+          href="/driver-owner"
+          className="block bg-white text-black rounded-2xl shadow p-3 mb-4 text-center font-black"
+        >
+          → رجوع لصفحة السائق
+        </a>
+
         <div className="bg-black text-white rounded-3xl shadow-lg p-5 flex items-center justify-between mb-4">
           <div>
             <div className="font-black text-xl">MD Express</div>
