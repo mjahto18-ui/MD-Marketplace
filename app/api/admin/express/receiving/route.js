@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js"
 import { NextResponse } from "next/server"
+import { cookies } from "next/headers"
+
 export const dynamic = "force-dynamic"
 export const revalidate = 0
 
@@ -9,6 +11,38 @@ function getSupabase(){
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY
   if(!url || !key) throw new Error("SUPABASE keys missing")
   return createClient(url, key)
+}
+async function getMe(supabase) {
+  const cookieStore = await cookies()
+  const sessionStr = cookieStore.get("admin_session")?.value
+  if (!sessionStr) return null
+
+  let sessionId = null
+  try {
+    const parsed = JSON.parse(sessionStr)
+    sessionId = parsed.sessionId || null
+  } catch {
+    sessionId = sessionStr
+  }
+  if (!sessionId) return null
+
+  const { data: sessionRow } = await supabase
+    .from("sessions")
+    .select("id, user_id, type, expires_at")
+    .eq("id", sessionId)
+    .eq("type", "admin")
+    .maybeSingle()
+
+  if (!sessionRow) return null
+  if (sessionRow.expires_at && new Date(sessionRow.expires_at) < new Date()) return null
+
+  const { data: user } = await supabase
+    .from("users")
+    .select('"User ID", Name, Mobile, Role')
+    .eq("User ID", sessionRow.user_id)
+    .maybeSingle()
+
+  return user || null
 }
 
 export async function POST(req) {
@@ -35,8 +69,8 @@ export async function POST(req) {
     const inspectionStatus = body["Inspection Status"] || "مقبول"
     const inspectionNote = body["Inspection Note"] || null
     const inspectionPhoto = body["Inspection Photo"] || null
-    const inspectedBy = body["Inspected By"] || null
-
+    const me = await getMe(supabase)
+    const inspectedBy = me ? me.Name : null
     if (!traderId) {
       return NextResponse.json(
         { error: "Trader ID is required" },
