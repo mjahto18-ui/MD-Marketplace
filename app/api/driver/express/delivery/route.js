@@ -1,0 +1,209 @@
+import { NextResponse } from "next/server"
+import { cookies } from "next/headers"
+import { getSupabase as getSupabaseLib } from "@/lib/supabase"
+
+export const dynamic = "force-dynamic"
+export const revalidate = 0
+
+function getSupabase() {
+  return getSupabaseLib()
+}
+
+async function getDriver(supabase) {
+  const cookieStore = await cookies()
+  const sessionStr = cookieStore.get("admin_session")?.value
+  if (!sessionStr) return null
+
+  let sessionId = null
+  try {
+    const parsed = JSON.parse(sessionStr)
+    sessionId = parsed.sessionId || null
+  } catch {
+    sessionId = sessionStr
+  }
+  if (!sessionId) return null
+
+  const { data: sessionRow } = await supabase
+    .from("sessions")
+    .select("id, user_id, type, expires_at")
+    .eq("id", sessionId)
+    .eq("type", "admin")
+    .maybeSingle()
+
+  if (!sessionRow) return null
+  if (sessionRow.expires_at && new Date(sessionRow.expires_at) < new Date()) return null
+
+  const { data: user } = await supabase
+    .from("users")
+    .select('"User ID", Name, Mobile, Role')
+    .eq("User ID", sessionRow.user_id)
+    .maybeSingle()
+
+  if (!user) return null
+  if (user.Role !== "Driver" && user.Role !== "Admin") return null
+
+  return user
+}
+
+export async function GET() {
+  try {
+    const supabase = getSupabase()
+    const driver = await getDriver(supabase)
+    if (!driver) {
+      return NextResponse.json({ error: "مش فايت كسائق" }, { status: 401 })
+    }
+
+    const { data: inventory, error: inventoryError } = await supabase
+      .from("express_inventory")
+      .select("*")
+      .eq("Status", "With Driver")
+      .eq("Driver ID", driver["User ID"])
+
+    if (inventoryError) {
+      return NextResponse.json({ error: inventoryError.message }, { status: 500 })
+    }
+
+    const receivingIds = (inventory || []).map(function (item) {
+      return item["Receiving ID"]
+    })
+
+    let orders = []
+    if (receivingIds.length > 0) {
+      const { data: receiving, error: receivingError } = await supabase
+        .from("express_receiving")
+        .select("*")
+        .in("Receiving ID", receivingIds)
+
+      if (receivingError) {
+        return NextResponse.json({ error: receivingError.message }, { status: 500 })
+      }
+
+      orders = receiving
+    }
+
+    return NextResponse.json({ success: true, orders: orders })
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 })
+  }
+}
+
+export async function POST(req) {
+  try {
+    const supabase = getSupabase()
+    const driver = await getDriver(supabase)
+    if (!driver) {
+      return NextResponse.json({ error: "مش فايت كسائق" }, { status: 401 })
+    }
+
+    const body = await req.json()
+    const shipmentNumber = body["Shipment Number"]
+    const action = body["Action"]
+    const reason = body["Reason"] || ""
+
+    if (!shipmentNumber || !action) {
+      return NextResponse.json({ error: "ناقص الطرد او العملية" }, { status: 400 })
+    }
+
+    const [orderResult, inventoryResult] = await Promise.all([
+      supabase
+        .from("express_receiving")
+        .select("*")
+        .eq("Shipment Number", shipmentNumber)
+        .maybeSingle(),
+      supabase
+        .from("express_inventory")
+        .select("*")
+        .eq("Shipment Number", shipmentNumber)
+        .maybeSingle()
+    ])
+
+    const order = orderResult.data
+    const inventory = inventoryResult.data
+
+    if (!order || !inventory) {
+      return NextResponse.json({ error: "هالطرد مش موجود: " + shipmentNumber }, { status: 404 })
+    }
+    if (inventory["Status"] === "Delivered") {
+      return NextResponse.json({ error: "هالطرد تسلّم already" }, { status: 400 })
+    }
+    if (inventory["Status"] !== "With Driver") {
+      return NextResponse.json({ error: "هالطرد مش مع سائق هلق" }, { status: 400 })
+    }
+    if (inventory["Driver ID"] && inventory["Driver ID"] !== driver["User ID"]) {
+      return NextResponse.json(
+        { error: "هالطرد مع سائق تاني: " + (inventory["Driver Name"] || "") },
+        { status: 400 }
+      )
+    }
+
+    const doneBy = driver.Name + " - " + driver.Mobile
+    const now = new Date().toISOString()
+
+    let inventoryUpdate
+    let receivingStatus
+    let movementType
+    let toLocation
+
+    if (action === "delivered") {
+      inventoryUpdate = {
+        "Zone": null,
+        "Status": "Delivered",
+        "Updated Date": now
+      }
+      receivingStatus = "Delivered"
+      movementType = "تسليم"
+      toLocation = "الزبون - " + order["Customer Name"]
+    } else if (action === "failed") {
+      inventoryUpdate = {
+        "Zone": null,
+        "Status": "In Warehouse",
+        "Driver ID": null,
+        "Driver Name": null,
+        "Updated Date": now
+      }
+      receivingStatus = "In Warehouse"
+      movementType = "فشل تسليم"
+      toLocation = "رجع عالمستودع - " + reason
+    } else {
+      return NextResponse.json({ error: "عملية مش معروفة" }, { status: 400 })
+    }
+
+    const [inventoryResult2, receivingResult2, movementResult] = await Promise.all([
+      supabase
+        .from("express_inventory")
+        .update(inventoryUpdate)
+        .eq("Inventory ID", inventory["Inventory ID"]),
+      supabase
+        .from("express_receiving")
+        .update({ "Status": receivingStatus })
+        .eq("Receiving ID", order["Receiving ID"]),
+      supabase
+        .from("express_stock_movements")
+        .insert([
+          {
+            "Shipment Number": shipmentNumber,
+            "Receiving ID": order["Receiving ID"],
+            "From Location": "مع السائق - " + driver.Name,
+            "To Location": toLocation,
+            "Quantity Moved": order["Quantity"],
+            "Movement Type": movementType,
+            "Done By": doneBy
+          }
+        ])
+    ])
+
+    if (inventoryResult2.error) {
+      return NextResponse.json({ error: inventoryResult2.error.message }, { status: 500 })
+    }
+    if (receivingResult2.error) {
+      return NextResponse.json({ error: receivingResult2.error.message }, { status: 500 })
+    }
+    if (movementResult.error) {
+      return NextResponse.json({ error: movementResult.error.message }, { status: 500 })
+    }
+
+    return NextResponse.json({ success: true, action: action })
+  } catch (err) {
+    return NextResponse.json({ error: err.message }, { status: 500 })
+  }
+}
