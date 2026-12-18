@@ -35,7 +35,7 @@ async function getDriver(supabase) {
 
   const { data: user } = await supabase
     .from("users")
-    .select('"User ID", Name, Mobile, Role, Status, Active')
+    .select('"User ID", Name, Mobile, Role')
     .eq("User ID", sessionRow.user_id)
     .maybeSingle()
 
@@ -59,29 +59,33 @@ export async function GET(req) {
     }
 
     const standNumber = Number(String(standCode).replace("LOC-", ""))
-    const { data: stand } = await supabase
-      .from("express_stands")
-      .select("*")
-      .eq("Stand Number", standNumber)
-      .maybeSingle()
 
+    // الستاند وطرودو بينجابو سوا، ما بيوقفو عبعضن
+    const [standResult, inventoryResult] = await Promise.all([
+      supabase
+        .from("express_stands")
+        .select("*")
+        .eq("Stand Number", standNumber)
+        .maybeSingle(),
+      supabase
+        .from("express_inventory")
+        .select("*")
+        .eq("Zone", standCode)
+        .eq("Status", "Sorting")
+    ])
+
+    const stand = standResult.data
     if (!stand) {
       return NextResponse.json({ error: "هالستاند مش موجود: " + standCode }, { status: 404 })
     }
     if (stand["Status"] !== "Active") {
       return NextResponse.json({ error: "هالستاند موقّف: " + stand["Name"] }, { status: 400 })
     }
-
-    const { data: inventory, error: inventoryError } = await supabase
-      .from("express_inventory")
-      .select("*")
-      .eq("Zone", standCode)
-      .eq("Status", "Sorting")
-
-    if (inventoryError) {
-      return NextResponse.json({ error: inventoryError.message }, { status: 500 })
+    if (inventoryResult.error) {
+      return NextResponse.json({ error: inventoryResult.error.message }, { status: 500 })
     }
 
+    const inventory = inventoryResult.data || []
     const receivingIds = inventory.map(function (item) {
       return item["Receiving ID"]
     })
@@ -90,24 +94,14 @@ export async function GET(req) {
     if (receivingIds.length > 0) {
       const { data: receiving, error: receivingError } = await supabase
         .from("express_receiving")
-        .select("*")
+        .select('"Shipment Number", "Customer Name", "Customer Phone", "Area", "Quantity", "COD Amount", "COD Currency"')
         .in("Receiving ID", receivingIds)
 
       if (receivingError) {
         return NextResponse.json({ error: receivingError.message }, { status: 500 })
       }
 
-      orders = receiving.map(function (order) {
-        return {
-          "Shipment Number": order["Shipment Number"],
-          "Customer Name": order["Customer Name"],
-          "Customer Phone": order["Customer Phone"],
-          "Area": order["Area"],
-          "Quantity": order["Quantity"],
-          "COD Amount": order["COD Amount"],
-          "COD Currency": order["COD Currency"]
-        }
-      })
+      orders = receiving
     }
 
     return NextResponse.json({ success: true, stand: stand, orders: orders })
@@ -132,22 +126,26 @@ export async function POST(req) {
       return NextResponse.json({ error: "ناقص الطرد او الستاند" }, { status: 400 })
     }
 
-    const { data: order } = await supabase
-      .from("express_receiving")
-      .select("*")
-      .eq("Shipment Number", shipmentNumber)
-      .maybeSingle()
+    // الطرد والمخزون بينجابو سوا برقم الطرد
+    const [orderResult, inventoryResult] = await Promise.all([
+      supabase
+        .from("express_receiving")
+        .select("*")
+        .eq("Shipment Number", shipmentNumber)
+        .maybeSingle(),
+      supabase
+        .from("express_inventory")
+        .select("*")
+        .eq("Shipment Number", shipmentNumber)
+        .maybeSingle()
+    ])
+
+    const order = orderResult.data
+    const inventory = inventoryResult.data
 
     if (!order) {
       return NextResponse.json({ error: "هالطرد مش موجود: " + shipmentNumber }, { status: 404 })
     }
-
-    const { data: inventory } = await supabase
-      .from("express_inventory")
-      .select("*")
-      .eq("Receiving ID", order["Receiving ID"])
-      .maybeSingle()
-
     if (!inventory) {
       return NextResponse.json({ error: "هالطرد مش بالمخزون" }, { status: 404 })
     }
@@ -164,42 +162,45 @@ export async function POST(req) {
       )
     }
 
-    const { error: inventoryError } = await supabase
-      .from("express_inventory")
-      .update({
-        "Zone": null,
-        "Status": "With Driver",
-        "Updated Date": new Date().toISOString()
-      })
-      .eq("Inventory ID", inventory["Inventory ID"])
-
-    if (inventoryError) {
-      return NextResponse.json({ error: inventoryError.message }, { status: 500 })
-    }
-
-    await supabase
-      .from("express_receiving")
-      .update({ "Status": "With Driver" })
-      .eq("Receiving ID", order["Receiving ID"])
-
     const doneBy = driver.Name + " - " + driver.Mobile
 
-    const { error: movementError } = await supabase
-      .from("express_stock_movements")
-      .insert([
-        {
-          "Shipment Number": shipmentNumber,
-          "Receiving ID": order["Receiving ID"],
-          "From Location": standCode,
-          "To Location": "مع السائق - " + driver.Name,
-          "Quantity Moved": order["Quantity"],
-          "Movement Type": "سحب سائق",
-          "Done By": doneBy
-        }
-      ])
+    // التحديثين وتسجيل الحركة سوا
+    const [inventoryUpdate, receivingUpdate, movementInsert] = await Promise.all([
+      supabase
+        .from("express_inventory")
+        .update({
+          "Zone": null,
+          "Status": "With Driver",
+          "Updated Date": new Date().toISOString()
+        })
+        .eq("Inventory ID", inventory["Inventory ID"]),
+      supabase
+        .from("express_receiving")
+        .update({ "Status": "With Driver" })
+        .eq("Receiving ID", order["Receiving ID"]),
+      supabase
+        .from("express_stock_movements")
+        .insert([
+          {
+            "Shipment Number": shipmentNumber,
+            "Receiving ID": order["Receiving ID"],
+            "From Location": standCode,
+            "To Location": "مع السائق - " + driver.Name,
+            "Quantity Moved": order["Quantity"],
+            "Movement Type": "سحب سائق",
+            "Done By": doneBy
+          }
+        ])
+    ])
 
-    if (movementError) {
-      return NextResponse.json({ error: movementError.message }, { status: 500 })
+    if (inventoryUpdate.error) {
+      return NextResponse.json({ error: inventoryUpdate.error.message }, { status: 500 })
+    }
+    if (receivingUpdate.error) {
+      return NextResponse.json({ error: receivingUpdate.error.message }, { status: 500 })
+    }
+    if (movementInsert.error) {
+      return NextResponse.json({ error: movementInsert.error.message }, { status: 500 })
     }
 
     return NextResponse.json({
