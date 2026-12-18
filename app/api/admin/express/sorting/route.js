@@ -71,8 +71,19 @@ export async function POST(req) {
       })
       .eq("Inventory ID", inventory["Inventory ID"])
 
-    if (updateResult.error) {
+       if (updateResult.error) {
       return NextResponse.json({ error: updateResult.error.message }, { status: 500 })
+    }
+
+    const receivingUpdateResult = await supabase
+      .from("express_receiving")
+      .update({
+        "Inventory Status": "Sorting"
+      })
+      .eq("Receiving ID", order["Receiving ID"])
+
+    if (receivingUpdateResult.error) {
+      return NextResponse.json({ error: receivingUpdateResult.error.message }, { status: 500 })
     }
 
     const movementResult = await supabase
