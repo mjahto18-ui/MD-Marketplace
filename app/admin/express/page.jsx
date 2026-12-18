@@ -130,9 +130,15 @@ export default function ExpressMainPage() {
           <img src="/logo.png" alt="MD Marketplace" style={{ width: "52px", height: "auto" }} />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
+           <div className="grid grid-cols-2 gap-3 mb-4">
           <a href="/admin/express/receiving" className="bg-amber-500 text-black p-4 rounded-2xl font-black text-lg text-center">
             استلام جديد
+          </a>
+          <a href="/admin/express/sorting" className="bg-black text-yellow-400 border border-yellow-500/40 p-4 rounded-2xl font-black text-lg text-center">
+            فرز
+          </a>
+          <a href="/admin/express/stands" className="bg-black text-yellow-400 border border-yellow-500/40 p-4 rounded-2xl font-black text-lg text-center">
+            الستاندات
           </a>
           <a href="/admin/express/traders" className="bg-black text-white p-4 rounded-2xl font-black text-lg text-center">
             المتاجر
