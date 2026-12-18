@@ -54,13 +54,16 @@ export default function TrackResultPage() {
   const parcel = data.parcel
 
   if (!data.isAdmin) {
-    const statusText = {
-      "In Warehouse": "بالمستودع",
-      "With Driver": "عم يتحضّر للتسليم",
-      "Out for Delivery": "خرج للتسليم"
+        const statusText = {
+      "Received": "استلام شركة الشحن",
+      "In Warehouse": "تأكيد محتوى الطرد",
+      "Sorting": "قيد التجهيز",
+      "With Driver": "خرج للتسليم",
+      "Delivered": "تسلّم",
+      "Returned": "مرتجع للتاجر"
     }[parcel["Status"]] || parcel["Status"]
-
-    const outForDelivery = parcel["Status"] === "Out for Delivery"
+    const outForDelivery = parcel["Status"] === "With Driver" || parcel["Status"] === "Delivered"
+    const delivered = parcel["Status"] === "Delivered"
 
     return (
       <div dir="rtl" className="min-h-screen bg-neutral-100 p-4">
@@ -82,14 +85,14 @@ export default function TrackResultPage() {
             <div className="flex items-center gap-2 my-5">
               <div className="flex-1 text-center">
                 <div className="h-2 rounded-full bg-amber-500"></div>
-                <div className="text-xs mt-2 font-bold">بالمستودع</div>
+                <div className="text-xs mt-2 font-bold">قيد التجهيز</div>
               </div>
               <div className="flex-1 text-center">
                 <div className={outForDelivery ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
                 <div className="text-xs mt-2 font-bold">خرج للتسليم</div>
               </div>
               <div className="flex-1 text-center">
-                <div className="h-2 rounded-full bg-neutral-200"></div>
+                <div className={delivered ? "h-2 rounded-full bg-amber-500" : "h-2 rounded-full bg-neutral-200"}></div>
                 <div className="text-xs mt-2 font-bold">تسلّم</div>
               </div>
             </div>
@@ -139,11 +142,14 @@ export default function TrackResultPage() {
     )
   }
 
-    const statusText = {
+   const statusText = {
+    "Received": "استلمناه",
     "In Warehouse": "بالمستودع",
+    "Sorting": "عالستاند",
     "With Driver": "مع السائق",
-    "Out for Delivery": "خرج للتسليم",
-    "Delivered": "تسلّم"
+    "Delivered": "تسلّم",
+    "Returned": "رجع",
+    "Rejected": "مرفوض"
   }[parcel["Status"]] || parcel["Status"]
 
   return (
