@@ -11,6 +11,9 @@ export default function ExpressSortingPage() {
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const scanRef = useRef(null)
+  const [cameraOn, setCameraOn] = useState(false)
+  const scannerRef = useRef(null)
+  const lastCodeRef = useRef({ code: "", time: 0 })
 
   async function loadStands() {
     const res = await fetch("/api/admin/express/stands")
@@ -36,9 +39,31 @@ export default function ExpressSortingPage() {
       if (scanRef.current) scanRef.current.focus()
     }, 100)
   }
+    function beep(freq, time, delay) {
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)()
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.frequency.value = freq
+      gain.gain.value = 0.15
+      osc.start(ctx.currentTime + delay)
+      osc.stop(ctx.currentTime + delay + time)
+    } catch (e) {}
+    if (navigator.vibrate) navigator.vibrate(60)
+  }
 
-  async function handleScan() {
-    const code = scan.trim()
+  function standSound() { beep(660, 0.15, 0) }
+  function okSound() { beep(880, 0.12, 0); beep(1320, 0.15, 0.13) }
+  function errorSound() { beep(220, 0.35, 0) }
+
+     async function handleScan(codeFromCamera) {
+    const code = String(codeFromCamera || scan).trim()
+
+    const now = Date.now()
+    if (lastCodeRef.current.code === code && now - lastCodeRef.current.time < 3000) return
+    lastCodeRef.current = { code: code, time: now }
     setScan("")
     setMessage("")
     setError("")
@@ -53,24 +78,28 @@ export default function ExpressSortingPage() {
 
       if (!found) {
         setError("هالستاند مش موجود: " + code)
+        errorSound()
         focusScan()
         return
       }
 
       if (found["Status"] !== "Active") {
         setError("هالستاند موقّف: " + found["Name"])
+        errorSound()
         focusScan()
         return
       }
 
       setStand(found)
       setMessage("عم تفرز عستاند " + found["Name"])
+      standSound()
       focusScan()
       return
     }
 
     if (!stand) {
       setError("قوّص الستاند أول شي")
+      errorSound()
       focusScan()
       return
     }
@@ -90,6 +119,7 @@ export default function ExpressSortingPage() {
 
     if (!res.ok) {
       setError(data.error || "صار في غلط")
+      errorSound()
       focusScan()
       return
     }
@@ -98,8 +128,51 @@ export default function ExpressSortingPage() {
       return [data.order, ...old]
     })
     setMessage(data.movementType + ": " + data.order["Customer Name"] + " - " + data.order["Area"])
+    okSound()
     focusScan()
   }
+
+    async function toggleCamera() {
+    if (cameraOn) {
+      if (scannerRef.current) {
+        await scannerRef.current.stop().catch(function () {})
+        scannerRef.current = null
+      }
+      setCameraOn(false)
+      return
+    }
+
+    setError("")
+    if (!window.Html5Qrcode) {
+      await new Promise(function (resolve, reject) {
+        const s = document.createElement("script")
+        s.src = "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"
+        s.onload = resolve
+        s.onerror = reject
+        document.head.appendChild(s)
+      })
+    }
+
+    setCameraOn(true)
+    setTimeout(async function () {
+      try {
+        const scanner = new window.Html5Qrcode("sorting-scanner")
+        scannerRef.current = scanner
+        await scanner.start(
+          { facingMode: "environment" },
+          { fps: 10, qrbox: { width: 250, height: 250 } },
+          function (decodedText) {
+            handleScan(decodedText)
+          },
+          function () {}
+        )
+      } catch (e) {
+        setError("ما فتحت الكاميرا - اعطي اذن للكاميرا")
+        setCameraOn(false)
+      }
+    }, 300)
+  }
+
 
   return (
     <div dir="rtl" className="min-h-screen bg-neutral-100 p-4">
@@ -145,6 +218,17 @@ export default function ExpressSortingPage() {
             </div>
           )}
 
+                    <button
+            onClick={toggleCamera}
+            className="w-full bg-black text-white p-4 rounded-2xl font-black text-lg"
+          >
+            {cameraOn ? "سكّر الكاميرا" : "📷 افتح الكاميرا"}
+          </button>
+
+          {cameraOn && (
+            <div id="sorting-scanner" className="w-full rounded-2xl overflow-hidden"></div>
+          )}
+          
           <input
             ref={scanRef}
             className="w-full border-4 border-black p-4 rounded-2xl text-center font-black text-xl"
