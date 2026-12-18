@@ -76,7 +76,7 @@ export default function ExpressReceivingPage() {
     })
   }
 
-    function checkBeforeConfirm() {
+  function checkBeforeConfirm() {
     if (shipmentNumber) {
       alert("هيدا الطرد انستلم وانطبع، اكبس استلام جديد")
       return
@@ -105,7 +105,7 @@ export default function ExpressReceivingPage() {
     setShowConfirm(true)
   }
 
-    function newReceiving() {
+  function newReceiving() {
     setForm({
       "Trader ID": "",
       "Receipt Number": "",
@@ -132,20 +132,21 @@ export default function ExpressReceivingPage() {
     setShowConfirm(false)
   }
 
-    async function confirmAndPrint() {
+  async function confirmAndPrint() {
     setLoading(true)
 
     try {
       const body = { ...form }
 
-if (weightUnit === "g") {
-  if (body["Weight Actual"]) {
-    body["Weight Actual"] = Number(body["Weight Actual"]) / 1000
-  }
-  if (body["Weight Declared"]) {
-    body["Weight Declared"] = Number(body["Weight Declared"]) / 1000
-  }
-}
+      if (weightUnit === "g") {
+        if (body["Weight Actual"]) {
+          body["Weight Actual"] = Number(body["Weight Actual"]) / 1000
+        }
+        if (body["Weight Declared"]) {
+          body["Weight Declared"] = Number(body["Weight Declared"]) / 1000
+        }
+      }
+
       const res = await fetch("/api/admin/express/receiving", {
         method: "POST",
         headers: {
@@ -184,46 +185,51 @@ if (weightUnit === "g") {
     }
   }
 
-  const selectedTrader = traders.find(function (trader) {   
+  const selectedTrader = traders.find(function (trader) {
     return trader["Trader ID"] === form["Trader ID"]
   })
   const codAmount = Number(form["COD Amount"] || 0)
   const codUsd = form["COD Currency"] === "USD" ? codAmount : codAmount / 90000
   const codLbp = form["COD Currency"] === "USD" ? codAmount * 90000 : codAmount
 
+  const inputClass = "w-full bg-white text-black border border-neutral-300 p-3 rounded-2xl mt-1 outline-none focus:border-yellow-500"
+  const labelClass = "block text-sm font-bold text-neutral-200"
+  const cardClass = "bg-neutral-900 border border-yellow-500/20 rounded-3xl p-4 space-y-3"
+  const cardTitleClass = "text-yellow-400 font-black text-lg"
+
   return (
-    
-    <div dir="rtl" className="p-4 max-w-2xl mx-auto text-white">
+    <div dir="rtl" className="min-h-screen bg-black p-4">
+      <div className="max-w-2xl mx-auto text-white">
       <style>{`
-      input, select {
+        input, select {
           background: white;
           color: black;
         }
-                @media print {
+        @media print {
           html, body {
             height: 150mm;
             overflow: hidden;
             margin: 0;
             padding: 0;
           }
-          
+
           .print-hide {
-         display: none !important;
-         }
+            display: none !important;
+          }
 
           body * {
             visibility: hidden;
           }
 
           #label-print button {
-           display: none;
+            display: none;
           }
 
           #label-print, #label-print * {
             visibility: visible;
           }
 
-            #label-print {
+          #label-print {
             position: absolute;
             top: -3mm;
             left: 4mm;
@@ -240,191 +246,219 @@ if (weightUnit === "g") {
         }
       `}</style>
 
-       <h1 className="print-hide text-2xl font-black mb-4">استلام Express</h1>
+      <div className="print-hide flex items-center justify-between mb-4">
+        <div>
+          <div className="font-black text-2xl">استلام <span className="text-yellow-400">Express</span></div>
+          <div className="text-sm text-neutral-400">MD Express - استلام طرد جديد</div>
+        </div>
+        <img src="/logo.png" alt="MD Marketplace" style={{ width: "52px", height: "auto" }} />
+      </div>
 
-      <div className="print-hide space-y-3">
-        <label className="block">
-          التاجر / الصفحة / الشركة *
-          <select
-            className="w-full border p-3 rounded"
-            value={form["Trader ID"]}
-            onChange={(e) => updateField("Trader ID", e.target.value)}
-          >
-            <option value="">اختار</option>
-            {traders.map(function (trader) {
-              return (
-                <option key={trader["Trader ID"]} value={trader["Trader ID"]}>
-                  {trader["Name"]} - {trader["Type"]}
-                </option>
-              )
-            })}
-          </select>
-        </label>
+      <div className="print-hide space-y-4">
 
-        <label className="block">
-          رقم الوصل الأساسي
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Receipt Number"]}
-            onChange={(e) => updateField("Receipt Number", e.target.value)}
-          />
-        </label>
+        <div className={cardClass}>
+          <div className={cardTitleClass}>التاجر والزبون</div>
 
-        <label className="block">
-          اسم العميل *
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Customer Name"]}
-            onChange={(e) => updateField("Customer Name", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          هاتف العميل *
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Customer Phone"]}
-            onChange={(e) => updateField("Customer Phone", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          عنوان العميل
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Customer Address"]}
-            onChange={(e) => updateField("Customer Address", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          المنطقة 
-          <input
-            className="w-full border p-3 rounded"
-            placeholder="مثلا الميناء"
-            value={form["Area"]}
-            onChange={(e) => updateField("Area", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          محتوى البضاعة؟
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Items Description"]}
-            onChange={(e) => updateField("Items Description", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          ملاحظات من شركة الشحن
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Note"]}
-            onChange={(e) => updateField("Note", e.target.value)}
-          />
-        </label>
-
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
-            كم قطعة؟ كرتونة / كيس
-            <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["Quantity"]}
-              onChange={(e) => updateField("Quantity", e.target.value)}
-            />
-          </label>
-
-          <label className="block">
-            قابل للكسر؟
+          <label className={labelClass}>
+            التاجر / الصفحة / الشركة *
             <select
-              className="w-full border p-3 rounded"
-              value={form["Fragile"]}
-              onChange={(e) => updateField("Fragile", e.target.value)}
+              className={inputClass}
+              value={form["Trader ID"]}
+              onChange={(e) => updateField("Trader ID", e.target.value)}
             >
-              <option value="No">لا</option>
-              <option value="Yes">ايه - Fragile</option>
+              <option value="">اختار</option>
+              {traders.map(function (trader) {
+                return (
+                  <option key={trader["Trader ID"]} value={trader["Trader ID"]}>
+                    {trader["Name"]} - {trader["Type"]}
+                  </option>
+                )
+              })}
             </select>
           </label>
 
-                    <label className="block">
-            KG/G
-            <select
-              className="w-full border p-3 rounded"
-              value={weightUnit}
-              onChange={(e) => setWeightUnit(e.target.value)}
-            >
-              <option value="kg">كيلو</option>
-              <option value="g">غرام</option>
-            </select>
-          </label>
-
-          <label className="block">
-            الوزن المسجل
+          <label className={labelClass}>
+            رقم الوصل الأساسي
             <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["Weight Declared"]}
-              onChange={(e) => updateField("Weight Declared", e.target.value)}
+              className={inputClass}
+              value={form["Receipt Number"]}
+              onChange={(e) => updateField("Receipt Number", e.target.value)}
             />
           </label>
 
-          <label className="block">
-            الوزن الفعلي ان وجد *
+          <label className={labelClass}>
+            اسم العميل *
             <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["Weight Actual"]}
-              onChange={(e) => updateField("Weight Actual", e.target.value)}
+              className={inputClass}
+              value={form["Customer Name"]}
+              onChange={(e) => updateField("Customer Name", e.target.value)}
             />
           </label>
 
-          <label className="block">
-            قيمة الاوردر دون توصيل
+          <label className={labelClass}>
+            هاتف العميل *
             <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["Order Value"]}
-              onChange={(e) => updateField("Order Value", e.target.value)}
+              className={inputClass}
+              value={form["Customer Phone"]}
+              onChange={(e) => updateField("Customer Phone", e.target.value)}
             />
           </label>
 
-          <label className="block">
-            كلفة التوصيل
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelClass}>
+              المنطقة
+              <input
+                className={inputClass}
+                placeholder="مثلا الميناء"
+                value={form["Area"]}
+                onChange={(e) => updateField("Area", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              عنوان العميل
+              <input
+                className={inputClass}
+                value={form["Customer Address"]}
+                onChange={(e) => updateField("Customer Address", e.target.value)}
+              />
+            </label>
+          </div>
+        </div>
+
+        <div className={cardClass}>
+          <div className={cardTitleClass}>الطرد</div>
+
+          <label className={labelClass}>
+            محتوى البضاعة؟
             <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["Delivery Cost"]}
-              onChange={(e) => updateField("Delivery Cost", e.target.value)}
+              className={inputClass}
+              value={form["Items Description"]}
+              onChange={(e) => updateField("Items Description", e.target.value)}
             />
           </label>
 
-          <label className="block">
-            مجموع الاوردر 
+          <label className={labelClass}>
+            ملاحظات من شركة الشحن
             <input
-              type="number"
-              className="w-full border p-3 rounded"
-              value={form["COD Amount"]}
-              onChange={(e) => updateField("COD Amount", e.target.value)}
+              className={inputClass}
+              value={form["Note"]}
+              onChange={(e) => updateField("Note", e.target.value)}
             />
           </label>
-                    <label className="block">
-            نوع العملة
-            <select
-              className="w-full border p-3 rounded"
-              value={form["COD Currency"]}
-              onChange={(e) => updateField("COD Currency", e.target.value)}
-            >
-              <option value="USD">دولار $</option>
-              <option value="LBP">لبناني ل.ل</option>
-            </select>
-          </label>
 
-          <label className="block">
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelClass}>
+              كم قطعة؟ كرتونة / كيس
+              <input
+                type="number"
+                className={inputClass}
+                value={form["Quantity"]}
+                onChange={(e) => updateField("Quantity", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              قابل للكسر؟
+              <select
+                className={inputClass}
+                value={form["Fragile"]}
+                onChange={(e) => updateField("Fragile", e.target.value)}
+              >
+                <option value="No">لا</option>
+                <option value="Yes">ايه - Fragile</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className={cardClass}>
+          <div className={cardTitleClass}>الوزن والمصاري</div>
+
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelClass}>
+              KG/G
+              <select
+                className={inputClass}
+                value={weightUnit}
+                onChange={(e) => setWeightUnit(e.target.value)}
+              >
+                <option value="kg">كيلو</option>
+                <option value="g">غرام</option>
+              </select>
+            </label>
+
+            <label className={labelClass}>
+              الوزن المسجل
+              <input
+                type="number"
+                className={inputClass}
+                value={form["Weight Declared"]}
+                onChange={(e) => updateField("Weight Declared", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              الوزن الفعلي ان وجد *
+              <input
+                type="number"
+                className={inputClass}
+                value={form["Weight Actual"]}
+                onChange={(e) => updateField("Weight Actual", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              قيمة الاوردر دون توصيل
+              <input
+                type="number"
+                className={inputClass}
+                value={form["Order Value"]}
+                onChange={(e) => updateField("Order Value", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              كلفة التوصيل
+              <input
+                type="number"
+                className={inputClass}
+                value={form["Delivery Cost"]}
+                onChange={(e) => updateField("Delivery Cost", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              مجموع الاوردر
+              <input
+                type="number"
+                className={inputClass}
+                value={form["COD Amount"]}
+                onChange={(e) => updateField("COD Amount", e.target.value)}
+              />
+            </label>
+
+            <label className={labelClass}>
+              نوع العملة
+              <select
+                className={inputClass}
+                value={form["COD Currency"]}
+                onChange={(e) => updateField("COD Currency", e.target.value)}
+              >
+                <option value="USD">دولار $</option>
+                <option value="LBP">لبناني ل.ل</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div className={cardClass}>
+          <div className={cardTitleClass}>الكشف</div>
+
+          <label className={labelClass}>
             حالة الكشف *
             <select
-              className="w-full border p-3 rounded"
+              className={inputClass}
               value={form["Inspection Status"]}
               onChange={(e) => updateField("Inspection Status", e.target.value)}
             >
@@ -433,40 +467,40 @@ if (weightUnit === "g") {
               <option value="مشكوك فيه">مشكوك فيه</option>
             </select>
           </label>
+
+          <label className={labelClass}>
+            ملاحظة الكشف - محتوى الكشف
+            <input
+              className={inputClass}
+              value={form["Inspection Note"]}
+              onChange={(e) => updateField("Inspection Note", e.target.value)}
+            />
+          </label>
+
+          <label className={labelClass}>
+            اسم المسؤول عن استلام الطرد؟
+            <input
+              className={inputClass}
+              value={form["Inspected By"]}
+              onChange={(e) => updateField("Inspected By", e.target.value)}
+            />
+          </label>
         </div>
-
-        <label className="block">
-          ملاحظة الكشف - محتوى الكشف 
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Inspection Note"]}
-            onChange={(e) => updateField("Inspection Note", e.target.value)}
-          />
-        </label>
-
-        <label className="block">
-          اسم المسؤول عن استلام الطرد؟
-          <input
-            className="w-full border p-3 rounded"
-            value={form["Inspected By"]}
-            onChange={(e) => updateField("Inspected By", e.target.value)}
-          />
-        </label>
 
         <button
           onClick={checkBeforeConfirm}
-          className="w-full bg-black text-white p-4 rounded font-black"
+          className="w-full bg-yellow-400 text-black p-4 rounded-3xl font-black text-lg"
         >
           مراجعة قبل الموافقة
         </button>
       </div>
 
       {showConfirm && (
-        <div className="fixed inset-0 bg-black/60 flex items-center justify-center p-4">
-          <div className="bg-white text-black p-5 rounded max-w-md w-full">
-            <h2 className="text-xl font-black mb-3">استلمت صح؟</h2>
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center p-4 z-50">
+          <div className="bg-neutral-900 border border-yellow-500/30 text-white p-5 rounded-3xl max-w-md w-full">
+            <h2 className="text-xl font-black mb-3 text-yellow-400">استلمت صح؟</h2>
 
-            <div className="space-y-1">
+            <div className="space-y-1 text-sm">
               <p>التاجر: {selectedTrader?.["Name"]}</p>
               <p>رقم الوصل: {form["Receipt Number"]}</p>
               <p>الزبون: {form["Customer Name"]} - {form["Customer Phone"]}</p>
@@ -481,14 +515,14 @@ if (weightUnit === "g") {
             <button
               disabled={loading}
               onClick={confirmAndPrint}
-              className="w-full bg-green-600 text-white p-3 rounded font-black mt-4"
+              className="w-full bg-green-600 text-white p-3 rounded-2xl font-black mt-4"
             >
               {loading ? "عم نستلم..." : "ايه، استلمت صح - اطبع اللايبل"}
             </button>
 
             <button
               onClick={() => setShowConfirm(false)}
-              className="w-full border bg-white text-black p-3 rounded font-black mt-2"
+              className="w-full border border-neutral-600 bg-transparent text-white p-3 rounded-2xl font-black mt-2"
             >
               لا، في غلط - ارجع صحح
             </button>
@@ -497,8 +531,8 @@ if (weightUnit === "g") {
       )}
 
       {shipmentNumber && (
-          <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
-                    <div className="flex items-center justify-between">
+        <div id="label-print" className="bg-white text-black border mt-6 p-4 text-center">
+          <div className="flex items-center justify-between">
             <img
               src="/logo.png"
               alt="MD Marketplace"
@@ -520,10 +554,9 @@ if (weightUnit === "g") {
             <p>البضاعة: {form["Items Description"]} - {form["Quantity"]} قطعة</p>
             {form["Fragile"] === "Yes" && <p className="font-black">قابل للكسر</p>}
             {form["Note"] && <p className="text-sm">ملاحظة: {form["Note"]}</p>}
-             <p className="font-black">
-             المبلغ المطلوب: {codUsd.toFixed(2)}$ / {codLbp.toLocaleString()} ل.ل
-               </p>
-            
+            <p className="font-black">
+              المبلغ المطلوب: {codUsd.toFixed(2)}$ / {codLbp.toLocaleString()} ل.ل
+            </p>
           </div>
 
           <div className="mt-4 flex justify-center">
@@ -532,7 +565,7 @@ if (weightUnit === "g") {
               size={90}
             />
           </div>
-                    <div className="text-xs">تفاصيل الطرد</div>
+          <div className="text-xs">تفاصيل الطرد</div>
 
           <button
             onClick={newReceiving}
@@ -542,6 +575,7 @@ if (weightUnit === "g") {
           </button>
         </div>
       )}
+      </div>
     </div>
   )
 }
