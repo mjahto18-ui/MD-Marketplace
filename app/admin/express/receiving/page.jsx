@@ -245,6 +245,12 @@ export default function ExpressReceivingPage() {
           }
         }
       `}</style>
+         <button
+        onClick={() => window.location.href = "/admin/express"}
+        className="print-hide bg-neutral-900 border border-yellow-500/30 text-yellow-400 px-4 py-2 rounded-full font-black text-sm mb-4"
+      >
+        ← رجوع ل Express
+      </button>
 
       <div className="print-hide flex items-center justify-between mb-4">
         <div>
