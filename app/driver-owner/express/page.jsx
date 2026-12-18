@@ -15,6 +15,8 @@ export default function DriverExpressPullPage() {
   const scannerRef = useRef(null)
   const busyRef = useRef(false)
   const standRef = useRef(null)
+  const audioRef = useRef(null)
+  const lastCodeRef = useRef({ code: "", time: 0 })
 
   useEffect(function () {
     fetch("/api/admin/me")
@@ -23,10 +25,46 @@ export default function DriverExpressPullPage() {
     if (scanRef.current) scanRef.current.focus()
   }, [])
 
+  useEffect(function () {
+    if (message) beep(true)
+  }, [message])
+
+  useEffect(function () {
+    if (error) beep(false)
+  }, [error])
+
   function focusScan() {
     setTimeout(function () {
       if (scanRef.current) scanRef.current.focus()
     }, 100)
+  }
+
+  function ensureAudio() {
+    try {
+      if (!audioRef.current) {
+        audioRef.current = new (window.AudioContext || window.webkitAudioContext)()
+      }
+      if (audioRef.current.state === "suspended") {
+        audioRef.current.resume()
+      }
+    } catch (e) {}
+  }
+
+  function beep(ok) {
+    ensureAudio()
+    const ctx = audioRef.current
+    if (!ctx) return
+    try {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.frequency.value = ok ? 1200 : 300
+      gain.gain.value = 0.2
+      osc.start()
+      osc.stop(ctx.currentTime + (ok ? 0.15 : 0.35))
+    } catch (e) {}
+    if (!ok && navigator.vibrate) navigator.vibrate([100, 50, 100])
   }
 
   function cleanCode(raw) {
@@ -91,6 +129,12 @@ export default function DriverExpressPullPage() {
     const code = cleanCode(raw)
     if (!code) return
 
+    const now = Date.now()
+    if (lastCodeRef.current.code === code && now - lastCodeRef.current.time < 3000) {
+      return
+    }
+    lastCodeRef.current = { code: code, time: now }
+
     busyRef.current = true
     setMessage("")
     setError("")
@@ -107,11 +151,13 @@ export default function DriverExpressPullPage() {
 
     setTimeout(function () {
       busyRef.current = false
-    }, 1200)
+    }, 800)
     focusScan()
   }
 
   async function toggleCamera() {
+    ensureAudio()
+
     if (cameraOn) {
       if (scannerRef.current) {
         await scannerRef.current.stop().catch(function () {})
@@ -230,6 +276,7 @@ export default function DriverExpressPullPage() {
             onChange={(e) => setScan(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === "Enter") {
+                ensureAudio()
                 handleCode(scan)
                 setScan("")
               }
