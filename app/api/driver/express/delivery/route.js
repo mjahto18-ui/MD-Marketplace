@@ -99,6 +99,7 @@ export async function POST(req) {
     const shipmentNumber = body["Shipment Number"]
     const action = body["Action"]
     const reason = body["Reason"] || ""
+    const note = body["Note"] || ""
 
     if (!shipmentNumber || !action) {
       return NextResponse.json({ error: "ناقص الطرد او العملية" }, { status: 400 })
@@ -151,7 +152,8 @@ export async function POST(req) {
         "Updated Date": now
       }
       receivingStatus = "Delivered"
-      movementType = "تسليم"
+      movementType = "تسليم زبون"
+
       toLocation = "الزبون - " + order["Customer Name"]
     } else if (action === "failed") {
       inventoryUpdate = {
@@ -161,43 +163,59 @@ export async function POST(req) {
         "Driver Name": null,
         "Updated Date": now
       }
-      receivingStatus = "In Warehouse"
+           receivingStatus = "In Warehouse"
       movementType = "فشل تسليم"
-      toLocation = "رجع عالمستودع - " + reason
+      toLocation = "رجع عالمستودع"
+    } else if (action === "returned") {
+      inventoryUpdate = {
+        "Zone": null,
+        "Status": "Returned",
+        "Driver ID": null,
+        "Driver Name": null,
+        "Updated Date": now
+      }
+      receivingStatus = "Returned"
+      movementType = "مرتجع"
+      toLocation = "رجع للتاجر"
     } else {
       return NextResponse.json({ error: "عملية مش معروفة" }, { status: 400 })
     }
 
-    const [inventoryResult2, receivingResult2, movementResult] = await Promise.all([
-      supabase
-        .from("express_inventory")
-        .update(inventoryUpdate)
-        .eq("Inventory ID", inventory["Inventory ID"]),
-      supabase
-        .from("express_receiving")
-        .update({ "Status": receivingStatus })
-        .eq("Receiving ID", order["Receiving ID"]),
-      supabase
-        .from("express_stock_movements")
-        .insert([
-          {
-            "Shipment Number": shipmentNumber,
-            "Receiving ID": order["Receiving ID"],
-            "From Location": "مع السائق - " + driver.Name,
-            "To Location": toLocation,
-            "Quantity Moved": order["Quantity"],
-            "Movement Type": movementType,
-            "Done By": doneBy
-          }
-        ])
-    ])
+        const inventoryResult2 = await supabase
+      .from("express_inventory")
+      .update(inventoryUpdate)
+      .eq("Inventory ID", inventory["Inventory ID"])
 
     if (inventoryResult2.error) {
       return NextResponse.json({ error: inventoryResult2.error.message }, { status: 500 })
     }
+
+    const receivingResult2 = await supabase
+      .from("express_receiving")
+      .update({ "Status": receivingStatus })
+      .eq("Receiving ID", order["Receiving ID"])
+
     if (receivingResult2.error) {
       return NextResponse.json({ error: receivingResult2.error.message }, { status: 500 })
     }
+
+    const movementNote = [reason, note].filter(Boolean).join(" - ")
+
+    const movementResult = await supabase
+      .from("express_stock_movements")
+      .insert([
+        {
+          "Shipment Number": shipmentNumber,
+          "Receiving ID": order["Receiving ID"],
+          "From Location": "مع السائق - " + driver.Name,
+          "To Location": toLocation,
+          "Quantity Moved": order["Quantity"],
+          "Movement Type": movementType,
+          "Done By": doneBy,
+          "Note": movementNote || null
+        }
+      ])
+
     if (movementResult.error) {
       return NextResponse.json({ error: movementResult.error.message }, { status: 500 })
     }
