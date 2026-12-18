@@ -55,6 +55,7 @@ export default function ShopPage() {
   const [tierData, setTierData] = useState(null);
   const [kingsData, setKingsData] = useState(null);
   const [showKings, setShowKings] = useState(false);
+  const [trackCode, setTrackCode] = useState("");
 
   // هون الصح - برا الـ JSX
   const FALLBACK = '96181169919';
@@ -189,6 +190,16 @@ const handleFastDelivery = () => {
     router.push('/login');
     router.refresh();
   };
+
+    const goTrack = () => {
+    const text = String(trackCode || "").trim().toUpperCase();
+    const md = text.match(/MD-\d+/);
+    const digits = text.replace(/\D/g, "");
+    const code = md ? md[0] : (digits ? "MD-" + digits : "");
+    if (!code) return;
+    router.push("/track/" + code);
+  };
+
 
   if (loading) return (<div className="min-h-screen gradient-bg flex items-center justify-center"><div className="text-white text-xl">جاري التحميل...</div></div>);
 
@@ -332,6 +343,25 @@ const handleFastDelivery = () => {
             </button>
           )}
         </div>
+                {/* === تتبع شحنة MD Express - مفتوح للكل === */}
+        <div className="flex items-center gap-2 rounded-2xl p-2 mb-6 border border-yellow-400/40" style={{ background: 'rgba(0,0,0,0.55)' }}>
+          <span className="shrink-0 text-yellow-400 font-black text-xs px-1">📦 تتبع شحنتك</span>
+          <input
+            value={trackCode}
+            onChange={(e) => setTrackCode(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") goTrack(); }}
+            placeholder="MD-123456789"
+            dir="ltr"
+            className="flex-1 min-w-0 bg-white text-black rounded-xl px-3 py-2 font-bold text-sm text-center outline-none"
+          />
+          <button
+            onClick={goTrack}
+            className="shrink-0 bg-yellow-400 text-black font-black text-sm px-4 py-2 rounded-xl active:scale-95 transition"
+          >
+            تتبع
+          </button>
+        </div>
+
 
                 {/* === بوكس العروض - منفرد - فوق الاقسام === */}
         <Link href="/product-offers" className="block rounded-3xl p-5 mb-8 relative overflow-hidden active:scale-[0.98] transition-all" style={{ background: 'linear-gradient(135deg, #ef4444 0%, #f97316 50%, #FFD700 100%)', boxShadow: '0 10px 30px rgba(239,68,68,0.4)' }}>
