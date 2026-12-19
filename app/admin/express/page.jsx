@@ -210,6 +210,9 @@ export default function ExpressMainPage() {
           <a href="/admin/express/traders" className="bg-black text-white p-4 rounded-2xl font-black text-lg text-center">
             المتاجر
           </a>
+          <a href="/admin/express/driver-report" className="col-span-2 bg-black text-yellow-400 border border-yellow-500/40 p-4 rounded-2xl font-black text-lg text-center">
+            ريبورت الدرايفرات
+          </a>
             <button
             onClick={() => {
               setShowInfo(!showInfo)
