@@ -53,12 +53,11 @@ export async function GET() {
       return NextResponse.json({ error: "مش فايت كسائق" }, { status: 401 })
     }
 
-    const { data: inventory, error: inventoryError } = await supabase
+        const { data: inventory, error: inventoryError } = await supabase
       .from("express_inventory")
       .select("*")
-      .eq("Status", "With Driver")
+      .in("Status", ["With Driver", "Return Pending"])
       .eq("Driver ID", driver["User ID"])
-
     if (inventoryError) {
       return NextResponse.json({ error: inventoryError.message }, { status: 500 })
     }
@@ -78,7 +77,15 @@ export async function GET() {
         return NextResponse.json({ error: receivingError.message }, { status: 500 })
       }
 
-      orders = receiving
+           orders = (receiving || []).map(function (order) {
+        const item = (inventory || []).find(function (inv) {
+          return inv["Receiving ID"] === order["Receiving ID"]
+        })
+        return {
+          ...order,
+          "Return Pending": item ? item["Status"] === "Return Pending" : false
+        }
+      })
     }
             const doneBy = driver.Name + " - " + driver.Mobile
 
@@ -214,9 +221,16 @@ export async function POST(req) {
     if (inventory["Status"] === "Delivered") {
       return NextResponse.json({ error: "هالطرد تسلّم already" }, { status: 400 })
     }
+        if (inventory["Status"] === "Return Pending") {
+      return NextResponse.json(
+        { error: "هالطرد ناطر تأكيد الستاند، ما بينعمل عليه شي" },
+        { status: 400 }
+      )
+    }
     if (inventory["Status"] !== "With Driver") {
       return NextResponse.json({ error: "هالطرد مش مع سائق هلق" }, { status: 400 })
     }
+
     if (inventory["Driver ID"] && inventory["Driver ID"] !== driver["User ID"]) {
       return NextResponse.json(
         { error: "هالطرد مع سائق تاني: " + (inventory["Driver Name"] || "") },
@@ -264,31 +278,14 @@ export async function POST(req) {
       receivingStatus = "Returned"
       movementType = "مرتجع"
       toLocation = "رجع للتاجر"
-        } else if (action === "return_stand") {
-      const { data: pullMovement } = await supabase
-        .from("express_stock_movements")
-        .select("*")
-        .eq("Shipment Number", shipmentNumber)
-        .eq("Movement Type", "سحب سائق")
-        .order("Created Date", { ascending: false })
-        .limit(1)
-        .maybeSingle()
-
-      const standCode = pullMovement ? pullMovement["From Location"] : null
-      if (!standCode) {
-        return NextResponse.json({ error: "ما عرفنا عأي ستاند يرجع" }, { status: 400 })
-      }
-
+            } else if (action === "return_stand") {
       inventoryUpdate = {
-        "Zone": standCode,
-        "Status": "Sorting",
-        "Driver ID": null,
-        "Driver Name": null,
+        "Status": "Return Pending",
         "Updated Date": now
       }
       receivingStatus = "Sorting"
-      movementType = "إرجاع عالستاند"
-      toLocation = standCode
+      movementType = "طلب إرجاع عالستاند"
+      toLocation = "ناطر تأكيد الستاند"
     } else {
       return NextResponse.json({ error: "عملية مش معروفة" }, { status: 400 })
     }
