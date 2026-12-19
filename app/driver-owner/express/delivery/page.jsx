@@ -129,7 +129,7 @@ export default function DriverExpressDeliveryPage() {
       setMessage("تسلّم: " + selected["Customer Name"] + " - قبضت " + money(selected))
       
      } else if (action === "return_stand") {
-      setMessage("رجع عالستاند وطلع من حسابك: " + selected["Customer Name"])
+      setMessage("طلبت إرجاع عالستاند، ناطر تأكيد المستودع: " + selected["Customer Name"])
     } else if (action === "returned") {
       setMessage("مرتجع للتاجر: " + selected["Customer Name"] + " - " + reason)
     } else {
@@ -284,7 +284,9 @@ export default function DriverExpressDeliveryPage() {
           </div>
           <div className="bg-white text-black rounded-3xl shadow-lg p-4 text-center">
             <div className="text-sm font-bold">باقي يقبض</div>
-            <div className="font-black text-2xl">{sumMoney(orders)}</div>
+               <div className="font-black text-2xl">
+              {sumMoney(orders.filter(function (o) { return !o["Return Pending"] }))}
+            </div>
           </div>
         </div>
 
@@ -370,15 +372,20 @@ export default function DriverExpressDeliveryPage() {
                 <div className="text-sm font-bold">المبلغ اللي بدك تقبضو</div>
                 <div className="font-black text-3xl">{money(selected)}</div>
               </div>
+                            {selected["Return Pending"] ? (
+                <div className="bg-red-100 text-red-700 rounded-2xl p-3 text-center font-black">
+                  ناطر تأكيد الستاند بالمستودع
+                </div>
+              ) : !scanned ? (
 
-                 {!scanned ? (
+                 
                 <div className="space-y-2">
                   <div className="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-3 text-center font-black text-neutral-500">
                     قوّص الطرد عند الزبون حتى تسلّم
                   </div>
                   <button
                     onClick={() => {
-                      if (window.confirm("ترجع هالطرد عالستاند ويطلع من حسابك؟")) {
+                      if (window.confirm("تطلب إرجاع هالطرد عالستاند؟ بيضل بحسابك حتى يقوّصوه بالمستودع")) {
                         confirmAction("return_stand", "")
                       }
                     }}
@@ -468,6 +475,9 @@ export default function DriverExpressDeliveryPage() {
                       <div className="text-sm font-bold">
                         {order["Address"] || order["Customer Address"]}
                       </div>
+                    )}
+                      {order["Return Pending"] && (
+                      <div className="text-sm font-black text-red-600">ناطر تأكيد الستاند</div>
                     )}
                  </button>
 
