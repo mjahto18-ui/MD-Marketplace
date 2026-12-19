@@ -80,15 +80,13 @@ export async function GET() {
 
       orders = receiving
     }
-        const doneBy = driver.Name + " - " + driver.Mobile
-    const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
+            const doneBy = driver.Name + " - " + driver.Mobile
 
     const { data: movements } = await supabase
       .from("express_stock_movements")
       .select("*")
       .eq("Done By", doneBy)
-      .in("Movement Type", ["تسليم زبون", "فشل تسليم", "مرتجع"])
-      .gte("Created Date", twoDaysAgo)
+      .in("Movement Type", ["سحب سائق", "إرجاع عالستاند", "تسليم زبون", "فشل تسليم", "مرتجع"])
       .order("Created Date", { ascending: false })
 
     const todayBeirut = new Date().toLocaleDateString("en-CA", {
@@ -102,17 +100,42 @@ export async function GET() {
       return movementDay === todayBeirut
     })
 
+        const outcomeTypes = ["تسليم زبون", "فشل تسليم", "مرتجع"]
     const latestByShipment = {}
     todayMovements.forEach(function (movement) {
+      if (!outcomeTypes.includes(movement["Movement Type"])) return
       if (!latestByShipment[movement["Shipment Number"]]) {
         latestByShipment[movement["Shipment Number"]] = movement
       }
     })
 
-    const todayList = Object.values(latestByShipment)
-    const todayReceivingIds = todayList.map(function (movement) {
-      return movement["Receiving ID"]
+    const unsettledOld = (movements || []).filter(function (movement) {
+      return (
+        movement["Movement Type"] === "تسليم زبون" &&
+        !movement["Settled"] &&
+        !latestByShipment[movement["Shipment Number"]]
+      )
     })
+
+    const todayList = Object.values(latestByShipment).concat(unsettledOld)
+
+    function countToday(type) {
+      return todayMovements.filter(function (movement) {
+        return movement["Movement Type"] === type
+      }).length
+    }
+
+    const summary = {
+      pulledToday: countToday("سحب سائق"),
+      returnedStandToday: countToday("إرجاع عالستاند"),
+      deliveredToday: countToday("تسليم زبون"),
+      failedToday: countToday("فشل تسليم"),
+      returnedToday: countToday("مرتجع")
+    }
+
+    const todayReceivingIds = todayList.map(function (movement) {
+return movement["Receiving ID"]
+})
 
     let todayOrders = []
     if (todayReceivingIds.length > 0) {
@@ -133,16 +156,18 @@ export async function GET() {
           "COD Amount": order["COD Amount"] || 0,
           "COD Currency": order["COD Currency"] || "USD",
           "Movement Type": movement["Movement Type"],
+          "Settled": movement["Settled"] || false,
           "Note": movement["Note"] || "",
           "Created Date": movement["Created Date"]
         }
       })
     }
 
-        return NextResponse.json({
+            return NextResponse.json({
       success: true,
       orders: orders,
-      todayOrders: todayOrders
+      todayOrders: todayOrders,
+      summary: summary
     })
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 })
@@ -239,6 +264,31 @@ export async function POST(req) {
       receivingStatus = "Returned"
       movementType = "مرتجع"
       toLocation = "رجع للتاجر"
+        } else if (action === "return_stand") {
+      const { data: pullMovement } = await supabase
+        .from("express_stock_movements")
+        .select("*")
+        .eq("Shipment Number", shipmentNumber)
+        .eq("Movement Type", "سحب سائق")
+        .order("Created Date", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+
+      const standCode = pullMovement ? pullMovement["From Location"] : null
+      if (!standCode) {
+        return NextResponse.json({ error: "ما عرفنا عأي ستاند يرجع" }, { status: 400 })
+      }
+
+      inventoryUpdate = {
+        "Zone": standCode,
+        "Status": "Sorting",
+        "Driver ID": null,
+        "Driver Name": null,
+        "Updated Date": now
+      }
+      receivingStatus = "Sorting"
+      movementType = "إرجاع عالستاند"
+      toLocation = standCode
     } else {
       return NextResponse.json({ error: "عملية مش معروفة" }, { status: 400 })
     }
