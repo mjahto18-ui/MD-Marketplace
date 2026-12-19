@@ -72,7 +72,7 @@ export async function GET(req, { params }) {
     const isAdmin = await checkAdmin(supabase)
 
         if (!isAdmin) {
-      return NextResponse.json({
+      
 
       return NextResponse.json({
         success: true,
