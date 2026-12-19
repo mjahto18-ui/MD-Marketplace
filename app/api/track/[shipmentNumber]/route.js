@@ -71,10 +71,8 @@ export async function GET(req, { params }) {
 
     const isAdmin = await checkAdmin(supabase)
 
-    if (!isAdmin) {
-      if (receiving["Status"] === "Delivered") {
-        return NextResponse.json({ error: "Not found" }, { status: 404 })
-      }
+        if (!isAdmin) {
+      return NextResponse.json({
 
       return NextResponse.json({
         success: true,
