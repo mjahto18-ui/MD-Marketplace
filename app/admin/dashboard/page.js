@@ -498,9 +498,10 @@ export default function Dashboard(){
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
               <FinanceItem label="REPORTS AMOUNT - التقارير المالية" count={0} href="/admin/reports-amount" icon="📊" />
               <FinanceItem label="WALLET - إدارة البنك والمحافظ" count={0} href="/admin/wallet" icon="🏦" />
+              <FinanceItem label="TRADER REPORT - كشف حساب تجار الشحن" count={0} href="/admin/express/trader-report" icon="🧾" />
             </div>
           </section>
         )}
