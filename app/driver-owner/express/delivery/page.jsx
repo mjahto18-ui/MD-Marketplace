@@ -11,6 +11,7 @@ export default function DriverExpressDeliveryPage() {
   const [error, setError] = useState("")
   const [cameraOn, setCameraOn] = useState(false)
   const [showReasons, setShowReasons] = useState(false)
+  const [note, setNote] = useState("")
   const [doneCount, setDoneCount] = useState(0)
   const scanRef = useRef(null)
   const scannerRef = useRef(null)
@@ -79,6 +80,7 @@ export default function DriverExpressDeliveryPage() {
     setMessage("")
     setError("")
     setShowReasons(false)
+    setNote("")
 
     const order = orders.find(function (o) {
       return o["Shipment Number"] === code
@@ -105,7 +107,8 @@ export default function DriverExpressDeliveryPage() {
       body: JSON.stringify({
         "Shipment Number": selected["Shipment Number"],
         "Action": action,
-        "Reason": reason || ""
+        "Reason": reason || "",
+        "Note": note
       })
     })
     const data = await res.json()
@@ -118,6 +121,8 @@ export default function DriverExpressDeliveryPage() {
     if (action === "delivered") {
       setMessage("تسلّم: " + selected["Customer Name"] + " - قبضت " + money(selected))
       setDoneCount(function (old) { return old + 1 })
+        } else if (action === "returned") {
+      setMessage("مرتجع للتاجر: " + selected["Customer Name"] + " - " + reason)
     } else {
       setMessage("ما تسلّم ورجع عالمستودع: " + selected["Customer Name"] + " - " + reason)
     }
@@ -128,6 +133,7 @@ export default function DriverExpressDeliveryPage() {
       })
     })
     setSelected(null)
+     setNote("")
     setShowReasons(false)
     if (scanRef.current) scanRef.current.focus()
   }
@@ -180,6 +186,13 @@ export default function DriverExpressDeliveryPage() {
     if (!amount) return "ما في مبلغ"
     return amount + " " + (order["COD Currency"] || "USD")
   }
+
+  function phoneIntl(phone) {
+  const digits = String(phone || "").replace(/\D/g, "")
+  if (digits.startsWith("961")) return digits
+  if (digits.startsWith("0")) return "961" + digits.slice(1)
+  return "961" + digits
+}
 
   if (!me) {
     return (
@@ -284,6 +297,22 @@ export default function DriverExpressDeliveryPage() {
                 )}
               </div>
 
+               <div className="grid grid-cols-2 gap-3">
+                <a
+                  href={"tel:" + selected["Customer Phone"]}
+                  className="bg-black text-white p-3 rounded-2xl font-black text-center"
+                >
+                  📞 اتصال
+                </a>
+                <a
+                  href={"https://wa.me/" + phoneIntl(selected["Customer Phone"])}
+                  target="_blank"
+                  className="bg-green-600 text-white p-3 rounded-2xl font-black text-center"
+                >
+                  واتساب
+                </a>
+              </div>
+
               <div className="bg-black text-amber-400 rounded-2xl p-4 text-center">
                 <div className="text-sm font-bold">المبلغ اللي بدك تقبضو</div>
                 <div className="font-black text-3xl">{money(selected)}</div>
@@ -305,13 +334,22 @@ export default function DriverExpressDeliveryPage() {
                   </button>
                 </div>
               ) : (
+
+            
                 <div className="space-y-2">
+                    <input
+                    className="w-full border-2 border-neutral-200 p-3 rounded-2xl"
+                    placeholder="نوت (اختياري)"
+                    value={note}
+                    onChange={(e) => setNote(e.target.value)}
+                  />
+                
                   <div className="font-black text-center">ليش ما تسلّم؟</div>
                   {["ما رد عالتلفون", "رفض يستلم", "عنوان غلط", "طلب تأجيل"].map(function (reason) {
                     return (
                       <button
                         key={reason}
-                        onClick={() => confirmAction("failed", reason)}
+                        onClick={() => confirmAction(reason === "رفض يستلم" ? "returned" : "failed", reason)}
                         className="w-full bg-white border-2 border-red-200 text-red-700 p-3 rounded-2xl font-black"
                       >
                         {reason}
@@ -333,24 +371,49 @@ export default function DriverExpressDeliveryPage() {
         <div className="bg-white text-black rounded-3xl shadow-lg p-5">
           <div className="font-black text-lg mb-3">الطرود اللي معي ({orders.length})</div>
           <div className="space-y-2">
-            {orders.map(function (order) {
+                        {orders.map(function (order) {
               return (
-                <button
+                <div
                   key={order["Shipment Number"]}
-                  onClick={() => {
-                    ensureAudio()
-                    handleCode(order["Shipment Number"])
-                  }}
-                  className="w-full text-right border-b pb-2"
+                  className="border-b pb-3 space-y-2"
                 >
-                  <div className="flex justify-between">
-                    <span className="font-bold" dir="ltr">{order["Shipment Number"]}</span>
-                    <span className="font-black">{money(order)}</span>
+                  <button
+                    onClick={() => {
+                      ensureAudio()
+                      handleCode(order["Shipment Number"])
+                    }}
+                    className="w-full text-right"
+                  >
+                    <div className="flex justify-between">
+                      <span className="font-bold" dir="ltr">{order["Shipment Number"]}</span>
+                      <span className="font-black">{money(order)}</span>
+                    </div>
+                    <div className="text-sm text-neutral-600">
+                      {order["Customer Name"]} - {order["Area"]} - كمية {order["Quantity"]}
+                    </div>
+                    {(order["Address"] || order["Customer Address"]) && (
+                      <div className="text-sm font-bold">
+                        {order["Address"] || order["Customer Address"]}
+                      </div>
+                    )}
+                  </button>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={"tel:" + order["Customer Phone"]}
+                      className="bg-black text-white p-2 rounded-xl font-black text-center text-sm"
+                    >
+                      📞 {order["Customer Phone"]}
+                    </a>
+                    <a
+                      href={"https://wa.me/" + phoneIntl(order["Customer Phone"])}
+                      target="_blank"
+                      className="bg-green-600 text-white p-2 rounded-xl font-black text-center text-sm"
+                    >
+                      واتساب
+                    </a>
                   </div>
-                  <div className="text-sm text-neutral-600">
-                    {order["Customer Name"]} - {order["Area"]} - كمية {order["Quantity"]}
-                  </div>
-                </button>
+                </div>
               )
             })}
             {orders.length === 0 && (
