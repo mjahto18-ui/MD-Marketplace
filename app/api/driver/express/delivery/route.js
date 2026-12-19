@@ -80,8 +80,70 @@ export async function GET() {
 
       orders = receiving
     }
+        const doneBy = driver.Name + " - " + driver.Mobile
+    const twoDaysAgo = new Date(Date.now() - 48 * 60 * 60 * 1000).toISOString()
 
-    return NextResponse.json({ success: true, orders: orders })
+    const { data: movements } = await supabase
+      .from("express_stock_movements")
+      .select("*")
+      .eq("Done By", doneBy)
+      .in("Movement Type", ["تسليم زبون", "فشل تسليم", "مرتجع"])
+      .gte("Created Date", twoDaysAgo)
+      .order("Created Date", { ascending: false })
+
+    const todayBeirut = new Date().toLocaleDateString("en-CA", {
+      timeZone: "Asia/Beirut"
+    })
+
+    const todayMovements = (movements || []).filter(function (movement) {
+      const movementDay = new Date(movement["Created Date"]).toLocaleDateString("en-CA", {
+        timeZone: "Asia/Beirut"
+      })
+      return movementDay === todayBeirut
+    })
+
+    const latestByShipment = {}
+    todayMovements.forEach(function (movement) {
+      if (!latestByShipment[movement["Shipment Number"]]) {
+        latestByShipment[movement["Shipment Number"]] = movement
+      }
+    })
+
+    const todayList = Object.values(latestByShipment)
+    const todayReceivingIds = todayList.map(function (movement) {
+      return movement["Receiving ID"]
+    })
+
+    let todayOrders = []
+    if (todayReceivingIds.length > 0) {
+      const { data: todayReceiving } = await supabase
+        .from("express_receiving")
+        .select("*")
+        .in("Receiving ID", todayReceivingIds)
+
+      todayOrders = todayList.map(function (movement) {
+        const order = (todayReceiving || []).find(function (item) {
+          return item["Receiving ID"] === movement["Receiving ID"]
+        }) || {}
+
+        return {
+          "Shipment Number": movement["Shipment Number"],
+          "Customer Name": order["Customer Name"] || "",
+          "Area": order["Area"] || "",
+          "COD Amount": order["COD Amount"] || 0,
+          "COD Currency": order["COD Currency"] || "USD",
+          "Movement Type": movement["Movement Type"],
+          "Note": movement["Note"] || "",
+          "Created Date": movement["Created Date"]
+        }
+      })
+    }
+
+        return NextResponse.json({
+      success: true,
+      orders: orders,
+      todayOrders: todayOrders
+    })
   } catch (err) {
     return NextResponse.json({ error: err.message }, { status: 500 })
   }
