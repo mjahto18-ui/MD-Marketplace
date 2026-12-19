@@ -6,13 +6,14 @@ export default function DriverExpressDeliveryPage() {
   const [me, setMe] = useState(null)
   const [orders, setOrders] = useState([])
   const [selected, setSelected] = useState(null)
+  const [scanned, setScanned] = useState(false)
   const [scan, setScan] = useState("")
   const [message, setMessage] = useState("")
   const [error, setError] = useState("")
   const [cameraOn, setCameraOn] = useState(false)
   const [showReasons, setShowReasons] = useState(false)
   const [note, setNote] = useState("")
-    const [todayOrders, setTodayOrders] = useState([])
+  const [todayOrders, setTodayOrders] = useState([])
   const scanRef = useRef(null)
   const scannerRef = useRef(null)
   const audioRef = useRef(null)
@@ -96,6 +97,7 @@ export default function DriverExpressDeliveryPage() {
     }
 
     setSelected(order)
+    setScanned(true)
     beep(true)
   }
 
@@ -133,6 +135,7 @@ export default function DriverExpressDeliveryPage() {
         loadOrders()
     
     setSelected(null)
+    setScanned(false)
      setNote("")
     setShowReasons(false)
     if (scanRef.current) scanRef.current.focus()
@@ -287,8 +290,19 @@ export default function DriverExpressDeliveryPage() {
             </div>
           )}
 
-          {selected && (
-            <div className="bg-amber-100 text-amber-900 rounded-2xl p-4 space-y-2">
+           {selected && (
+            <div className="relative bg-amber-100 text-amber-900 rounded-2xl p-4 space-y-2">
+              <button
+                onClick={() => {
+                  setSelected(null)
+                  setScanned(false)
+                  setShowReasons(false)
+                  setNote("")
+                }}
+                className="absolute top-2 left-2 bg-black text-white w-8 h-8 rounded-full font-black"
+              >
+                ✕
+              </button>
               <div className="text-center">
                 <div className="font-black text-2xl">{selected["Customer Name"]}</div>
                 <div className="font-bold" dir="ltr">{selected["Shipment Number"]}</div>
@@ -320,7 +334,11 @@ export default function DriverExpressDeliveryPage() {
                 <div className="font-black text-3xl">{money(selected)}</div>
               </div>
 
-              {!showReasons ? (
+               {!scanned ? (
+                <div className="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-3 text-center font-black text-neutral-500">
+                  قوّص الطرد عند الزبون حتى تسلّم
+                </div>
+              ) : !showReasons ? (
                 <div className="grid grid-cols-2 gap-3">
                   <button
                     onClick={() => confirmAction("delivered", "")}
@@ -379,13 +397,17 @@ export default function DriverExpressDeliveryPage() {
                   key={order["Shipment Number"]}
                   className="border-b pb-3 space-y-2"
                 >
-                  <button
+                  
+                   <button
                     onClick={() => {
-                      ensureAudio()
-                      handleCode(order["Shipment Number"])
+                      setSelected(order)
+                      setScanned(false)
+                      setShowReasons(false)
+                      setNote("")
                     }}
                     className="w-full text-right"
                   >
+                
                     <div className="flex justify-between">
                       <span className="font-bold" dir="ltr">{order["Shipment Number"]}</span>
                       <span className="font-black">{money(order)}</span>
@@ -398,7 +420,8 @@ export default function DriverExpressDeliveryPage() {
                         {order["Address"] || order["Customer Address"]}
                       </div>
                     )}
-                  </button>
+                 </button>
+
 
                   <div className="grid grid-cols-2 gap-2">
                     <a
