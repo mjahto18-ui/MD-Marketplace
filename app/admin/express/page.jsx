@@ -103,6 +103,7 @@ export default function ExpressMainPage() {
     if (status === "In Warehouse") return "بالمستودع"
     if (status === "Sorting") return "عم ينفرز"
     if (status === "With Driver") return "مع السائق"
+    if (status === "Return Pending") return "ناطر تأكيد ستاند"
     if (status === "Delivered") return "تسلّم"
     if (status === "Returned") return "رجع"
     if (status === "Received") return "استلمناه"
@@ -266,6 +267,7 @@ export default function ExpressMainPage() {
             <option value="In Warehouse">بالمستودع ({countByStatus("In Warehouse")})</option>
             <option value="Sorting">عم ينفرز ({countByStatus("Sorting")})</option>
             <option value="With Driver">مع السائق ({countByStatus("With Driver")})</option>
+            <option value="Return Pending">ناطر تأكيد ستاند ({countByStatus("Return Pending")})</option>
             <option value="Delivered">تسلّم ({countByStatus("Delivered")})</option>
             <option value="Returned">رجع ({countByStatus("Returned")})</option>
           </select>
