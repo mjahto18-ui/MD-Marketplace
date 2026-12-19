@@ -401,6 +401,19 @@ setTimeout(() => { location.reload() }, 800)
           <div style={{fontSize:32, flexShrink:0}}>💳</div>
         </div>
 
+                  {/* --- MD Express --- */}
+        <div style={{background:'linear-gradient(135deg,#000000,#1a1a1a)', border:'2px solid #facc15', borderRadius:16, padding:14, marginBottom:12, width:'100%', boxSizing:'border-box'}}>
+          <div style={{display:'flex', justifyContent:'space-between', alignItems:'center', marginBottom:10}}>
+            <div style={{fontWeight:900, fontSize:16, color:'#facc15'}}>MD Express</div>
+            <img src="/logo.png" alt="MD Marketplace" style={{width:36, height:'auto'}} />
+          </div>
+          <div style={{display:'grid', gridTemplateColumns:'1fr 1fr', gap:8}}>
+            <a href="/driver-owner/express" style={{background:'#facc15', color:'black', padding:14, borderRadius:12, fontWeight:900, textAlign:'center', textDecoration:'none', fontSize:15}}>📦 سحب من ستاند</a>
+            <a href="/driver-owner/express/delivery" style={{background:'white', color:'black', padding:14, borderRadius:12, fontWeight:900, textAlign:'center', textDecoration:'none', fontSize:15}}>🚚 تسليم طرود</a>
+          </div>
+        </div>
+
+
         <div style={{display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:8, marginBottom:12, width:'100%', boxSizing:'border-box'}}>
           <div style={{...glassCard, borderRadius:12, padding:12, textAlign:'center'}}><div style={{fontSize:22, fontWeight:900, color:'white'}}>{requests.length}</div><div style={{fontSize:10, color:'rgba(255,255,255,0.6)'}}>الكل</div></div>
           <div style={{...glassCard, borderRadius:12, padding:12, textAlign:'center', borderColor:'rgba(251,191,36,0.2)'}}><div style={{fontSize:22, fontWeight:900, color:'#fde68a'}}>{pending}</div><div style={{fontSize:10, color:'rgba(255,255,255,0.6)'}}>Pending</div></div>

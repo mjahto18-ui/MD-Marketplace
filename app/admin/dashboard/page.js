@@ -498,9 +498,10 @@ export default function Dashboard(){
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
               <FinanceItem label="REPORTS AMOUNT - التقارير المالية" count={0} href="/admin/reports-amount" icon="📊" />
               <FinanceItem label="WALLET - إدارة البنك والمحافظ" count={0} href="/admin/wallet" icon="🏦" />
+              <FinanceItem label="TRADER REPORT - كشف حساب تجار الشحن" count={0} href="/admin/express/trader-report" icon="🧾" />
             </div>
           </section>
         )}
@@ -539,6 +540,7 @@ export default function Dashboard(){
             <OperationItem label="كشف التجار - Merchant Report" href="/admin/merchant-report" icon="🧾" sub="حساب المتاجر + كشف حساب" />
             <OperationItem label="مسؤولين الابراج" href="/admin/geofence-managers" icon="👤" sub="مسؤولين الابراج - service_type" />
             <OperationItem label="اعلان Wallet - Google Wallet" href="/admin/wallet-messages" icon="📣" sub="ابعت عرض لكل الكروت - او لزبون واحد" />
+            <OperationItem label="MD Express - الشحن" href="/admin/express" icon="📦" sub="استلام وفرز وستاندات وتجار" />
            
           </div>
         </section>

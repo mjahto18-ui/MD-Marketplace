@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { createClient } from "@supabase/supabase-js"
 import { useParams } from "next/navigation"
 import Link from "next/link"
+import { QRCodeSVG } from "qrcode.react"
 
 export default function OrderDetailPage() {
   const { id } = useParams()
@@ -135,7 +136,15 @@ export default function OrderDetailPage() {
     return n
   }
 
-  const waNumber = cleanWa(names.customerRow?.['WhatsApp'] || names.customerRow?.['WhatsApp Number'] || customerMobile)
+    const waNumber = cleanWa(names.customerRow?.['WhatsApp'] || names.customerRow?.['WhatsApp Number'] || customerMobile)
+
+  // --- للطباعة 10*15 فقط - تنظيف الملاحظة ---
+  const fullNote = String(order['Note'] || '')
+  const shortNote = fullNote.split('|')[0].replace('طلب خاص:', '').trim()
+  const customerNoteMatch = fullNote.match(/ملاحظات الزبون:\s*([^|]*)/)
+  const customerNoteOnly = customerNoteMatch ? customerNoteMatch[1].trim() : ''
+  const showCustomerNote = customerNoteOnly && customerNoteOnly !== 'لا يوجد'
+  const invoiceLinkForPrint = typeof window !== 'undefined' ? `${window.location.origin}/invoice/${order['Request ID']}` : `/invoice/${order['Request ID']}`
 
   const handleShareWhatsApp = ()=>{
     if(!waNumber){
@@ -149,14 +158,17 @@ export default function OrderDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <style>{`
-        @media print {
-          body * { visibility: hidden; }
-          #invoice-print, #invoice-print * { visibility: visible; }
-          #invoice-print { position: absolute; left:0; top:0; width:100%; background:white; padding:20px; }
-        .no-print { display:none!important; }
-        }
-      `}</style>
+     <style>{`
+  #label-print { display: none; }
+  @media print {
+    @page { size: 100mm 150mm; margin: 0; }
+    body * { visibility: hidden; }
+    #label-print, #label-print * { visibility: visible; }
+    #label-print { display: block !important; position: absolute; left: 0; top: 0; width: 100mm; background: white; padding: 4mm; }
+    #invoice-print { display: none !important; }
+    .no-print { display: none !important; }
+  }
+`}</style>
 
       <div className="p-6 max-w-2xl mx-auto">
         <div className="no-print flex justify-between items-center mb-4 gap-2">
@@ -166,6 +178,43 @@ export default function OrderDetailPage() {
             <button onClick={()=>window.print()} className="bg-black text-white px-6 py-2 rounded-full font-bold hover:bg-gray-800">🖨 طباعة الفاتورة / PDF</button>
           </div>
         </div>
+
+    <div id="label-print">
+  <div style={{ textAlign: 'center', borderBottom: '1px solid #000', paddingBottom: '4px', marginBottom: '6px' }}>
+    <img src="/logo.png" alt="MD Marketplace" style={{ width: '32px', height: '32px', objectFit: 'contain', margin: '0 auto' }} />
+    <div style={{ fontWeight: '900', fontSize: '14px' }}>MD Marketplace</div>
+    <div style={{ fontWeight: '800', fontSize: '13px' }}>فاتورة #{String(order['Request ID']).slice(0, 8)}</div>
+    <div style={{ fontSize: '10px', color: '#555' }}>{formatDate(order['Request Date'] || order['Cerated Date'])}</div>
+  </div>
+
+  <div style={{ fontSize: '12px', lineHeight: '1.5' }}>
+    <div><span>الزبون: </span><b>{customerName}</b></div>
+    <div><span>المنطقة: </span><b>{areaName}</b></div>
+    <div><span>العنوان: </span><b>{order['Delivery Adress']}</b></div>
+    <div><span>هاتف: </span><b dir="ltr">{customerMobile}</b></div>
+  </div>
+
+  {shortNote && (
+    <div style={{ fontSize: '10px', lineHeight: '1.4', marginTop: '6px', borderTop: '1px dashed #999', paddingTop: '4px' }}>
+      <div style={{ fontWeight: '800' }}>📝 الملاحظة:</div>
+      <div>{shortNote}</div>
+      {showCustomerNote && (
+        <div>ملاحظة الزبون: {customerNoteOnly}</div>
+      )}
+    </div>
+  )}
+
+  <div style={{ textAlign: 'center', fontWeight: '900', fontSize: '15px', marginTop: '8px', borderTop: '1px solid #000', borderBottom: '1px solid #000', padding: '6px 0' }}>
+    <div>الإجمالي: {totalAmount} ل.ل</div>
+    <div style={{ fontSize: '11px', color: '#555' }}>≈ ${toDollar(totalAmount)}</div>
+  </div>
+
+    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', marginTop: '8px', width: '100%' }}>
+    <QRCodeSVG value={invoiceLinkForPrint} size={150} />
+    <div style={{ fontSize: '11px', fontWeight: '800', marginTop: '4px', textAlign: 'center' }}>امسح للفاتورة الكاملة</div>
+    <div style={{ fontSize: '8px', color: '#777', textAlign: 'center' }}>MD Marketplace - فاتورة الكترونية</div>
+  </div>
+</div>
 
         <div id="invoice-print">
           <div className="bg-white p-6 rounded-lg shadow border mb-6 print:shadow-none print:border">
