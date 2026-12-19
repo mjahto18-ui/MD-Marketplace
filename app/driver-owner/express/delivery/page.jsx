@@ -14,6 +14,7 @@ export default function DriverExpressDeliveryPage() {
   const [showReasons, setShowReasons] = useState(false)
   const [note, setNote] = useState("")
   const [todayOrders, setTodayOrders] = useState([])
+  const [summary, setSummary] = useState(null)
   const scanRef = useRef(null)
   const scannerRef = useRef(null)
   const audioRef = useRef(null)
@@ -40,6 +41,7 @@ export default function DriverExpressDeliveryPage() {
         if (res.ok) {
       setOrders(data.orders)
       setTodayOrders(data.todayOrders || [])
+      setSummary(data.summary || null)
     }
   }
 
@@ -126,7 +128,9 @@ export default function DriverExpressDeliveryPage() {
     if (action === "delivered") {
       setMessage("تسلّم: " + selected["Customer Name"] + " - قبضت " + money(selected))
       
-        } else if (action === "returned") {
+     } else if (action === "return_stand") {
+      setMessage("رجع عالستاند وطلع من حسابك: " + selected["Customer Name"])
+    } else if (action === "returned") {
       setMessage("مرتجع للتاجر: " + selected["Customer Name"] + " - " + reason)
     } else {
       setMessage("ما تسلّم ورجع عالمستودع: " + selected["Customer Name"] + " - " + reason)
@@ -184,12 +188,30 @@ export default function DriverExpressDeliveryPage() {
     }, 300)
   }
 
-  function money(order) {
+    function money(order) {
     const amount = Number(order["COD Amount"] || 0)
     if (!amount) return "ما في مبلغ"
     return amount + " " + (order["COD Currency"] || "USD")
   }
 
+  function sumMoney(list) {
+    const totals = {}
+    list.forEach(function (order) {
+      const amount = Number(order["COD Amount"] || 0)
+      if (!amount) return
+      const currency = order["COD Currency"] || "USD"
+      totals[currency] = (totals[currency] || 0) + amount
+    })
+    const parts = Object.keys(totals).map(function (currency) {
+      return totals[currency].toLocaleString() + " " + currency
+    })
+    return parts.length ? parts.join(" + ") : "0"
+  }
+
+  const unsettledOrders = todayOrders.filter(function (order) {
+    return order["Movement Type"] === "تسليم زبون" && !order["Settled"]
+  })
+  
   function phoneIntl(phone) {
   const digits = String(phone || "").replace(/\D/g, "")
   if (digits.startsWith("961")) return digits
@@ -238,16 +260,31 @@ export default function DriverExpressDeliveryPage() {
           <img src="/logo.png" alt="MD Marketplace" style={{ width: "52px", height: "auto" }} />
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mb-4">
-          <div className="bg-amber-400 text-black rounded-3xl shadow-lg p-4 text-center">
-            <div className="text-sm font-bold">معي هلق</div>
-            <div className="font-black text-4xl">{orders.length}</div>
+                <div className="grid grid-cols-3 gap-3 mb-3">
+          <div className="bg-white text-black rounded-3xl shadow-lg p-4 text-center">
+            <div className="text-sm font-bold">مجموع اليوم</div>
+            <div className="font-black text-4xl">
+              {summary ? summary.pulledToday - summary.returnedStandToday : 0}
+            </div>
           </div>
           <div className="bg-green-500 text-white rounded-3xl shadow-lg p-4 text-center">
-             <div className="text-sm font-bold">تسلّم اليوم</div>
-            <div className="font-black text-4xl">
-              {todayOrders.filter(function (o) { return o["Movement Type"] === "تسليم زبون" }).length}
-            </div>
+            <div className="text-sm font-bold">تسلّم اليوم</div>
+            <div className="font-black text-4xl">{summary ? summary.deliveredToday : 0}</div>
+          </div>
+          <div className="bg-amber-400 text-black rounded-3xl shadow-lg p-4 text-center">
+            <div className="text-sm font-bold">الباقي معي</div>
+            <div className="font-black text-4xl">{orders.length}</div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 gap-3 mb-4">
+          <div className="bg-black text-amber-400 rounded-3xl shadow-lg p-4 text-center">
+            <div className="text-sm font-bold">قبضت وما تحاسبت</div>
+            <div className="font-black text-2xl">{sumMoney(unsettledOrders)}</div>
+          </div>
+          <div className="bg-white text-black rounded-3xl shadow-lg p-4 text-center">
+            <div className="text-sm font-bold">باقي يقبض</div>
+            <div className="font-black text-2xl">{sumMoney(orders)}</div>
           </div>
         </div>
 
@@ -334,9 +371,21 @@ export default function DriverExpressDeliveryPage() {
                 <div className="font-black text-3xl">{money(selected)}</div>
               </div>
 
-               {!scanned ? (
-                <div className="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-3 text-center font-black text-neutral-500">
-                  قوّص الطرد عند الزبون حتى تسلّم
+                 {!scanned ? (
+                <div className="space-y-2">
+                  <div className="bg-white border-2 border-dashed border-neutral-300 rounded-2xl p-3 text-center font-black text-neutral-500">
+                    قوّص الطرد عند الزبون حتى تسلّم
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (window.confirm("ترجع هالطرد عالستاند ويطلع من حسابك؟")) {
+                        confirmAction("return_stand", "")
+                      }
+                    }}
+                    className="w-full bg-white border-2 border-neutral-300 text-neutral-700 p-3 rounded-2xl font-black"
+                  >
+                    إرجاع عالستاند
+                  </button>
                 </div>
               ) : !showReasons ? (
                 <div className="grid grid-cols-2 gap-3">
@@ -457,7 +506,7 @@ export default function DriverExpressDeliveryPage() {
                   <div className="flex justify-between">
                     <span className="font-bold" dir="ltr">{order["Shipment Number"]}</span>
                     <span className={delivered ? "font-black text-green-600" : returned ? "font-black text-red-600" : "font-black text-amber-600"}>
-                      {delivered ? "تسلّم" : returned ? "مرتجع" : "ما تسلّم"}
+                     {delivered ? (order["Settled"] ? "تسلّم - تحاسب" : "تسلّم - ما تحاسب") : returned ? "مرتجع" : "ما تسلّم"}
                     </span>
                   </div>
                   <div className="text-sm text-neutral-600">
