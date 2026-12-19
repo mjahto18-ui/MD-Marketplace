@@ -121,7 +121,11 @@ export default function DriverReportPage() {
           <div className="text-center py-10 text-white/50">ما في درايفرات</div>
         )}
 
-        {drivers.map(function (driver) {
+         {[...drivers].sort(function (a, b) {
+          if (b.withDriver !== a.withDriver) return b.withDriver - a.withDriver
+          if (b.unsettled.length !== a.unsettled.length) return b.unsettled.length - a.unsettled.length
+          return b.deliveredToday - a.deliveredToday
+        }).map(function (driver) {
           const isOpen = openDriver === driver["User ID"]
           const unsettledUSD = totalByCurrency(driver.unsettled, "USD")
           const unsettledLBP = totalByCurrency(driver.unsettled, "LBP")
@@ -152,19 +156,19 @@ export default function DriverReportPage() {
                 <div className="grid grid-cols-3 gap-2 mt-4 text-center">
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black">{driver.withDriver}</div>
-                    <div className="text- text-white/50 mt-1">معو هلق</div>
+                    <div className="text-[11px] text-white/50 mt-1">معو هلق</div>
                   </div>
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black text-green-400">
                       {driver.deliveredToday}
                     </div>
-                    <div className="text- text-white/50 mt-1">سلّم اليوم</div>
+                    <div className="text-[11px] text-white/50 mt-1">سلّم اليوم</div>
                   </div>
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black text-[#FFD700]">
                       {driver.unsettled.length}
                     </div>
-                    <div className="text- text-white/50 mt-1">قبض وما تحاسب</div>
+                    <div className="text-[11px] text-white/50 mt-1">قبض وما تحاسب</div>
                   </div>
                 </div>
 
@@ -186,19 +190,19 @@ export default function DriverReportPage() {
                   <div className="grid grid-cols-2 gap-2 text-center">
                     <div className="bg-[#0F0F0F] rounded-2xl p-3">
                       <div className="text-lg font-black">{driver.failedToday}</div>
-                      <div className="text- text-white/50 mt-1">فشل اليوم</div>
+                      <div className="text-[11px] text-white/50 mt-1">فشل اليوم</div>
                     </div>
                     <div className="bg-[#0F0F0F] rounded-2xl p-3">
                       <div className="text-lg font-black">{driver.returnedToday}</div>
-                      <div className="text- text-white/50 mt-1">مرتجع اليوم</div>
+                      <div className="text-[11px] text-white/50 mt-1">مرتجع اليوم</div>
                     </div>
                     <div className="bg-[#0F0F0F] rounded-2xl p-3">
                       <div className="text-lg font-black">{driver.returnPending}</div>
-                      <div className="text- text-white/50 mt-1">ناطر تأكيد ستاند</div>
+                      <div className="text-[11px] text-white/50 mt-1">ناطر تأكيد ستاند</div>
                     </div>
                     <div className="bg-[#0F0F0F] rounded-2xl p-3">
                       <div className="text-lg font-black">{driver.withDriver}</div>
-                      <div className="text- text-white/50 mt-1">باقي معو</div>
+                      <div className="text-[11px] text-white/50 mt-1">باقي معو</div>
                     </div>
                   </div>
 
