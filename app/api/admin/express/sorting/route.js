@@ -45,6 +45,7 @@ export async function POST(req) {
     }
 
     const inventory = inventoryResult.data
+    const isReturnPending = inventory["Status"] === "Return Pending"
 
     if (inventory["Status"] === "Delivered") {
       return NextResponse.json({ error: "هالطرد تسلّم already" }, { status: 400 })
@@ -54,19 +55,39 @@ export async function POST(req) {
       return NextResponse.json({ error: "هالطرد مع السائق، مش بالمستودع" }, { status: 400 })
     }
 
-    if (inventory["Zone"] === standCode) {
+      if (!isReturnPending && inventory["Zone"] === standCode) {
       return NextResponse.json({ error: "هالطرد أصلاً عهالستاند" }, { status: 400 })
     }
 
-    const fromLocation = inventory["Zone"] ? inventory["Zone"] : "المستودع"
+        const fromLocation = isReturnPending
+      ? "مع السائق - " + (inventory["Driver Name"] || "")
+      : inventory["Zone"] ? inventory["Zone"] : "المستودع"
     const toLocation = standCode + " - " + standName
-    const movementType = inventory["Zone"] ? "نقل" : "فرز"
+    const movementType = isReturnPending
+      ? "إرجاع عالستاند"
+      : inventory["Zone"] ? "نقل" : "فرز"
 
-    const updateResult = await supabase
+    let movementDoneBy = doneBy
+    let movementNote = null
+    if (isReturnPending && inventory["Driver ID"]) {
+      const { data: driverUser } = await supabase
+        .from("users")
+        .select("Name, Mobile")
+        .eq("User ID", inventory["Driver ID"])
+        .maybeSingle()
+      if (driverUser) {
+        movementDoneBy = driverUser.Name + " - " + driverUser.Mobile
+      }
+      movementNote = "أكّدها بالمستودع: " + (doneBy || "")
+    }
+
+        const updateResult = await supabase
       .from("express_inventory")
       .update({
         "Zone": standCode,
         "Status": "Sorting",
+        "Driver ID": null,
+        "Driver Name": null,
         "Updated Date": new Date().toISOString()
       })
       .eq("Inventory ID", inventory["Inventory ID"])
@@ -77,7 +98,7 @@ export async function POST(req) {
 
     const receivingUpdateResult = await supabase
       .from("express_receiving")
-      .update({
+       .update({
        "Status": "Sorting"
       })
       .eq("Receiving ID", order["Receiving ID"])
@@ -96,7 +117,8 @@ export async function POST(req) {
           "To Location": toLocation,
           "Quantity Moved": order["Quantity"],
           "Movement Type": movementType,
-          "Done By": doneBy
+          "Done By": movementDoneBy,
+          "Note": movementNote
         }
       ])
 
