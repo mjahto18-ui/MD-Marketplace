@@ -12,7 +12,7 @@ export default function DriverExpressDeliveryPage() {
   const [cameraOn, setCameraOn] = useState(false)
   const [showReasons, setShowReasons] = useState(false)
   const [note, setNote] = useState("")
-  const [doneCount, setDoneCount] = useState(0)
+    const [todayOrders, setTodayOrders] = useState([])
   const scanRef = useRef(null)
   const scannerRef = useRef(null)
   const audioRef = useRef(null)
@@ -36,7 +36,10 @@ export default function DriverExpressDeliveryPage() {
   async function loadOrders() {
     const res = await fetch("/api/driver/express/delivery")
     const data = await res.json()
-    if (res.ok) setOrders(data.orders)
+        if (res.ok) {
+      setOrders(data.orders)
+      setTodayOrders(data.todayOrders || [])
+    }
   }
 
   function ensureAudio() {
@@ -120,18 +123,15 @@ export default function DriverExpressDeliveryPage() {
 
     if (action === "delivered") {
       setMessage("تسلّم: " + selected["Customer Name"] + " - قبضت " + money(selected))
-      setDoneCount(function (old) { return old + 1 })
+      
         } else if (action === "returned") {
       setMessage("مرتجع للتاجر: " + selected["Customer Name"] + " - " + reason)
     } else {
       setMessage("ما تسلّم ورجع عالمستودع: " + selected["Customer Name"] + " - " + reason)
     }
 
-    setOrders(function (old) {
-      return old.filter(function (o) {
-        return o["Shipment Number"] !== selected["Shipment Number"]
-      })
-    })
+        loadOrders()
+    
     setSelected(null)
      setNote("")
     setShowReasons(false)
@@ -241,8 +241,10 @@ export default function DriverExpressDeliveryPage() {
             <div className="font-black text-4xl">{orders.length}</div>
           </div>
           <div className="bg-green-500 text-white rounded-3xl shadow-lg p-4 text-center">
-            <div className="text-sm font-bold">سلّمت بهالجلسة</div>
-            <div className="font-black text-4xl">{doneCount}</div>
+             <div className="text-sm font-bold">تسلّم اليوم</div>
+            <div className="font-black text-4xl">
+              {todayOrders.filter(function (o) { return o["Movement Type"] === "تسليم زبون" }).length}
+            </div>
           </div>
         </div>
 
@@ -418,6 +420,38 @@ export default function DriverExpressDeliveryPage() {
             })}
             {orders.length === 0 && (
               <div className="text-neutral-500 font-bold">ما معك طرود هلق</div>
+            )}
+          </div>
+        </div>
+                <div className="bg-white text-black rounded-3xl shadow-lg p-5 mt-4">
+          <div className="font-black text-lg mb-3">شو صار اليوم ({todayOrders.length})</div>
+          <div className="space-y-2">
+            {todayOrders.map(function (order) {
+              const delivered = order["Movement Type"] === "تسليم زبون"
+              const returned = order["Movement Type"] === "مرتجع"
+              return (
+                <div key={order["Shipment Number"]} className="border-b pb-2">
+                  <div className="flex justify-between">
+                    <span className="font-bold" dir="ltr">{order["Shipment Number"]}</span>
+                    <span className={delivered ? "font-black text-green-600" : returned ? "font-black text-red-600" : "font-black text-amber-600"}>
+                      {delivered ? "تسلّم" : returned ? "مرتجع" : "ما تسلّم"}
+                    </span>
+                  </div>
+                  <div className="text-sm text-neutral-600">
+                    {order["Customer Name"]} - {order["Area"]}
+                    {delivered && " - قبضت " + money(order)}
+                  </div>
+                  {order["Note"] && (
+                    <div className="text-sm font-bold">{order["Note"]}</div>
+                  )}
+                  <div className="text-xs text-neutral-400">
+                    {new Date(order["Created Date"]).toLocaleTimeString("ar-LB", { timeZone: "Asia/Beirut", hour: "2-digit", minute: "2-digit" })}
+                  </div>
+                </div>
+              )
+            })}
+            {todayOrders.length === 0 && (
+              <div className="text-neutral-500 font-bold">بعد ما صار شي اليوم</div>
             )}
           </div>
         </div>
