@@ -35,6 +35,7 @@ export async function middleware(request) {
             if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
             if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
             if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
+            if(role === 'Trader') return NextResponse.redirect(new URL('/trader-owner', request.url));
             if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
 
             return NextResponse.redirect(new URL('/admin/dashboard', request.url));
@@ -77,6 +78,10 @@ export async function middleware(request) {
         return NextResponse.redirect(new URL('/admin/terms-approval', request.url));
       }
     }
+    // التاجر ما إلو شي بالأدمن - بيرجع عصفحتو
+if (adminData?.role === 'Trader') {
+  return NextResponse.redirect(new URL('/trader-owner', request.url));
+}
 
     // جديد - Assistant بيروح بس على صفحتو - بس من adminData مش من الكوكي
     {
@@ -101,6 +106,7 @@ export async function middleware(request) {
       if(role === 'Store Owner') return NextResponse.redirect(new URL('/store-owner', request.url));
       if(role === 'Driver') return NextResponse.redirect(new URL('/driver-owner', request.url));
       if(role === 'Taxi Driver') return NextResponse.redirect(new URL('/taxi-driver', request.url));
+      if(role === 'Trader') return NextResponse.redirect(new URL('/trader-owner', request.url));
       if(role === 'Assistant Admin') return NextResponse.redirect(new URL('/admin/tower-dashboard', request.url));
 
       return NextResponse.redirect(new URL('/admin/dashboard', request.url));
@@ -109,7 +115,7 @@ export async function middleware(request) {
     return NextResponse.next();
   }
   // 3. حماية السائق وصاحب المتجر والتاكسي
-    if (pathname.startsWith('/driver-owner') || pathname.startsWith('/store-owner') || pathname.startsWith('/taxi-driver')) {
+    if (pathname.startsWith('/driver-owner') || pathname.startsWith('/store-owner') || pathname.startsWith('/taxi-driver') || pathname.startsWith('/trader-owner')) {
 
     const adminSession = request.cookies.get('admin_session');
 
@@ -131,6 +137,13 @@ export async function middleware(request) {
       if (accepted !== "TRUE") {
         return NextResponse.redirect(new URL('/admin/terms-approval', request.url));
       }
+      // صفحة التاجر بس للتاجر - والتاجر بس عصفحتو
+if (pathname.startsWith('/trader-owner') && data.role !== 'Trader') {
+  return NextResponse.redirect(new URL('/admin/login', request.url));
+}
+if (data.role === 'Trader' && !pathname.startsWith('/trader-owner')) {
+  return NextResponse.redirect(new URL('/trader-owner', request.url));
+}
     } catch {
       return NextResponse.redirect(new URL('/admin/login', request.url));
     }
