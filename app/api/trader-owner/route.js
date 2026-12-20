@@ -81,6 +81,33 @@ export async function GET() {
     if (ordersError) {
       return NextResponse.json({ error: ordersError.message }, { status: 500 })
     }
+        // الحالة الحالية من المخزون - متل صفحة الاكسبريس
+    const receivingIds = (orders || []).map(function (order) {
+      return order["Receiving ID"]
+    })
+
+    let inventory = []
+    if (receivingIds.length > 0) {
+      const { data: inventoryData, error: inventoryError } = await supabase
+        .from("express_inventory")
+        .select('"Receiving ID", "Status"')
+        .in("Receiving ID", receivingIds)
+
+      if (inventoryError) {
+        return NextResponse.json({ error: inventoryError.message }, { status: 500 })
+      }
+      inventory = inventoryData || []
+    }
+
+    const ordersWithStatus = (orders || []).map(function (order) {
+      const item = inventory.find(function (row) {
+        return row["Receiving ID"] === order["Receiving ID"]
+      })
+      return {
+        ...order,
+        "Inventory Status": item ? item["Status"] : order["Status"]
+      }
+    })
 
     // دفعاتو بس
     const { data: payments, error: paymentsError } = await supabase
@@ -96,7 +123,7 @@ export async function GET() {
     return NextResponse.json({
       success: true,
       trader: trader,
-      orders: orders || [],
+      orders: ordersWithStatus,
       payments: payments || []
     })
   } catch (err) {
