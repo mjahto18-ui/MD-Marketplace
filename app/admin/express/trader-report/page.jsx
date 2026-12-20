@@ -201,7 +201,7 @@ export default function TraderReportPage() {
             <p className="text-sm text-white/50 mt-1">MD Express - Trader Report</p>
           </div>
           <Link
-            href="/admin/express"
+            href="/admin/dashboard"
             className="px-4 py-2 rounded-2xl bg-[#141414] border border-white/10 text-sm font-bold"
           >
             رجوع
