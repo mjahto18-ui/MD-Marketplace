@@ -79,10 +79,28 @@ export async function GET() {
       return NextResponse.json({ error: paymentsError.message }, { status: 500 })
     }
 
+        const { data: inventory, error: inventoryError } = await supabase
+      .from("express_inventory")
+      .select('"Receiving ID", "Status"')
+
+    if (inventoryError) {
+      return NextResponse.json({ error: inventoryError.message }, { status: 500 })
+    }
+
     const report = (traders || []).map(function (trader) {
-      const myOrders = (orders || []).filter(function (order) {
-        return order["Trader ID"] === trader["Trader ID"]
-      })
+            const myOrders = (orders || [])
+        .filter(function (order) {
+          return order["Trader ID"] === trader["Trader ID"]
+        })
+        .map(function (order) {
+          const item = (inventory || []).find(function (row) {
+            return row["Receiving ID"] === order["Receiving ID"]
+          })
+          return {
+            ...order,
+            "Inventory Status": item ? item["Status"] : order["Status"]
+          }
+        })
 
       const myPayments = (payments || []).filter(function (payment) {
         return payment["Trader ID"] === trader["Trader ID"]
