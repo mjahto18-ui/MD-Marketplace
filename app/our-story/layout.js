@@ -1,9 +1,9 @@
 export const metadata = {
-  title: "قصة تأسيس MD-Marketplace - عندما تفهم التجارة الإنسان",
-  description: "لماذا بنينا MD-Marketplace؟ قصة منظومة تجارة محلية ذكية تربط العملاء والمتاجر والسائقين، وتجعل الطلب بكلمة على الموقع أو واتساب مع حماية حق وتوصيل آمن.",
+  title: "قصة مجموعة MD-Group - عندما تفهم التجارة الإنسان",
+  description: "لماذا بنينا MD-Group؟ منظومة واحدة تجمع السوق المحلي واطلب أي شيء والتاكسي والشحن والإعلان المجاني والبصمة، وقريباً الشحن من تركيا والصين والبلاد العربية، بتوصيل آمن وحماية حق وطلب بكلمة على الموقع أو واتساب.",
   openGraph: {
-    title: "قصة تأسيس MD-Marketplace",
-    description: "كيف بنينا منظومة تجارة تفهم الإنسان بدل ما تجبره يتعلم النظام",
+    title: "قصة مجموعة MD-Group",
+    description: "كيف بنينا منظومة تفهم الإنسان بدل ما تجبره يتعلم النظام: سوق وتاكسي وشحن وإعلان وبصمة في نادٍ خاص مغلق",
     url: "https://www.md-marketplace.store/our-story",
     siteName: "MD-Marketplace",
     images: [{ url: "/icon.png", width: 512, height: 512 }],
@@ -14,6 +14,6 @@ export const metadata = {
   robots: { index: true, follow: true },
 };
 
-export default function AboutLayout({ children }) {
+export default function OurStoryLayout({ children }) {
   return children;
 }
