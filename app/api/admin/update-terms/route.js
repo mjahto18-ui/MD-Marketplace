@@ -1,6 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createClient } from '@supabase/supabase-js';
+import { getStaff } from "@/lib/auth";
 
 function getSupabase() {
   const rawUrl = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -14,60 +15,33 @@ export async function POST(request) {
   try {
     const { AcceptedTerms } = await request.json();
 
-    // ✅ منقرا admin_session مش session
-    const cookie = request.headers.get("cookie");
-    const raw = cookie?.match(/admin_session=([^;]+)/)?.[1];
-
-    if (!raw) {
-      return NextResponse.json({ error: "No admin session" }, { status: 401 });
+    const staff = await getStaff();
+    if (!staff) {
+      return NextResponse.json({ error: "No session" }, { status: 401 });
     }
-
-    const decoded = decodeURIComponent(raw);
-    const sessionData = JSON.parse(decoded);
-    const userId = sessionData.userId;
-
-    if (!userId) {
-      return NextResponse.json({ error: "Invalid session data" }, { status: 401 });
-    }
+    const userId = staff["User ID"];
+    const role = staff.Role;
 
     const supabase = getSupabase();
-    const valueToSave = AcceptedTerms? "TRUE" : "FALSE";
 
-    // ✅ مباشر بـ User ID بدون ما نجيب كل الجدول
-    const { error } = await supabase
-     .from('users')
-     .update({ "AcceptedTerms": valueToSave })
-     .eq('"User ID"', userId);
+    const valueToSave = AcceptedTerms ? "TRUE" : "FALSE";
+
+    const { data, error } = await supabase.from('users').update({
+      "AcceptedTerms": valueToSave
+    }).eq('User ID', userId).select();
 
     if (error) throw error;
 
-    // ✅ حدث الكوكي القديم
-    const newSession = {
-     ...sessionData,
-      AcceptedTerms: "TRUE",
-      acceptedTerms: "TRUE"
-    };
-
-    const response = NextResponse.json({
+    return NextResponse.json({
       success: true,
-      role: sessionData.role,
+      role: role,
       redirectTo:
-        sessionData.role === 'Store Owner'? '/store-owner' :
-        sessionData.role === 'Driver'? '/driver-owner' :
-        sessionData.role === 'Taxi Driver'? '/taxi-driver' :
+        role === 'Store Owner' ? '/store-owner' :
+        role === 'Driver' ? '/driver-owner' :
+        role === 'Taxi Driver' ? '/taxi-driver' :
+        role === 'Trader' ? '/trader-owner' :
         '/admin'
     });
-
-    response.cookies.set('admin_session', JSON.stringify(newSession), {
-      httpOnly: true,
-      secure: false,
-      sameSite: 'lax',
-      path: '/',
-      maxAge: 60 * 60 * 8
-    });
-
-    return response;
-
   } catch (err) {
     console.error("ADMIN UPDATE TERMS ERROR:", err);
     return NextResponse.json({ error: "Server error", details: err.message }, { status: 500 });

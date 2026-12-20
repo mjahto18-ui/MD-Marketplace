@@ -39,7 +39,7 @@ export async function GET(){
 
   // 2 - جيب المستخدم الحقيقي من جدول users - مش من الكوكي
   const { data: user } = await supabase.from('users')
-    .select('"User ID", Name, Mobile, Role, Status, "AcceptedTerms", Active, Area, "Store ID", "Related ID", "Taxi_ID"')
+        .select('"User ID", Name, Mobile, Role, Status, "AcceptedTerms", Active, Area, "Store ID", "Related ID", "Taxi_ID", "Trader ID"')
         .eq("User ID", sessionRow.user_id)
     .maybeSingle();
 
@@ -57,6 +57,7 @@ export async function GET(){
     storeId: user['Store ID'] || null,
     area: user.Area || null,
     relatedId: user['Related ID'] || null,
+    traderId: user['Trader ID'] || null,
     Taxi_ID: taxiId,
     taxiId: taxiId,
   };

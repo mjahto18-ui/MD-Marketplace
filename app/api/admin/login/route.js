@@ -72,7 +72,7 @@ export async function POST(req) {
       return NextResponse.json({ success: false, message: `الحساب غير مفعل - Status = ${status}` }, { status: 403 });
     }
 
-    const allowedRoles = ['Admin','Store Owner','Driver','Taxi Driver','Assistant Admin','Accounting']
+    const allowedRoles = ['Admin','Store Owner','Driver','Taxi Driver','Assistant Admin','Accounting','Trader']
     if(!allowedRoles.includes(role)){
       return NextResponse.json({ success: false, message: `دورك ${role} غير مسموح حاليا` }, { status: 403 });
     }
@@ -129,6 +129,7 @@ export async function POST(req) {
           role === 'Store Owner'? '/store-owner' :
           role === 'Driver'? '/driver-owner' :
           role === 'Taxi Driver'? '/taxi-driver' :
+          role === 'Trader' ? '/trader-owner' :
           '/admin';
       }
 
