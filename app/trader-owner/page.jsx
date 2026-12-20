@@ -137,7 +137,7 @@ export default function TraderOwnerPage() {
   }
 
   return (
-    <div dir="rtl" className="min-h-screen bg-neutral-100 pb-10">
+    <div dir="rtl" className="min-h-screen bg-slate-900 pb-10">
 
       {/* الراس */}
       <div className="bg-neutral-950 text-white">
