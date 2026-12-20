@@ -14,6 +14,9 @@ export default function TraderReportPage() {
   const [note, setNote] = useState("")
   const [paying, setPaying] = useState(false)
   const [statement, setStatement] = useState(null)
+  const [fromDate, setFromDate] = useState("")
+  const [toDate, setToDate] = useState("")
+  const [fullStatement, setFullStatement] = useState(null)
 
   useEffect(function () {
     load()
@@ -168,6 +171,37 @@ export default function TraderReportPage() {
     })
   }
 
+    function orderStatus(order) {
+    return order["Inventory Status"] || order["Status"]
+  }
+
+  function buildFullStatement(trader) {
+    if (!fromDate || !toDate) {
+      alert("حدد من تاريخ لتاريخ")
+      return
+    }
+
+    const from = new Date(fromDate + "T00:00:00")
+    const to = new Date(toDate + "T23:59:59")
+
+    const list = trader.orders
+      .filter(function (order) {
+        const d = new Date(order["Created Date"])
+        return d >= from && d <= to
+      })
+      .sort(function (a, b) {
+        return new Date(a["Created Date"]) - new Date(b["Created Date"])
+      })
+
+    setFullStatement({
+      traderName: trader.Name,
+      fromDate: fromDate,
+      toDate: toDate,
+      orders: list
+    })
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
   const sortedTraders = [...traders].sort(function (a, b) {
     const dueA = dueOrders(a)
     const dueB = dueOrders(b)
@@ -180,8 +214,8 @@ export default function TraderReportPage() {
       <style>{`
         @media print {
           body * { visibility: hidden; }
-          #statement, #statement * { visibility: visible; }
-          #statement {
+          #statement, #statement *, #full-statement, #full-statement * { visibility: visible; }
+          #statement, #full-statement {
             position: absolute;
             top: 0;
             right: 0;
@@ -189,7 +223,7 @@ export default function TraderReportPage() {
             background: white;
             color: black;
           }
-          #statement button { display: none; }
+          #statement button, #full-statement button { display: none; }
         }
       `}</style>
 
@@ -305,6 +339,125 @@ export default function TraderReportPage() {
           </div>
         )}
 
+                {fullStatement && (function () {
+          const list = fullStatement.orders
+          const delivered = list.filter(function (o) { return o["Status"] === "Delivered" })
+          const returned = list.filter(function (o) {
+            return o["Status"] === "Returned" || o["Status"] === "Rejected"
+          })
+          const inProgress = list.filter(function (o) {
+            return o["Status"] !== "Delivered" && o["Status"] !== "Returned" && o["Status"] !== "Rejected"
+          })
+          const paid = delivered.filter(function (o) { return o["Trader Payment ID"] })
+          const due = delivered.filter(function (o) { return !o["Trader Payment ID"] })
+          const account = delivered.concat(inProgress)
+          const progressStatuses = ["Received", "In Warehouse", "Sorting", "With Driver", "Return Pending"]
+
+          function moneyLine(part) {
+            return formatMoney(totalByCurrency(part, "USD"), "USD") + " / " + formatMoney(totalByCurrency(part, "LBP"), "LBP")
+          }
+
+          return (
+            <div id="full-statement" className="bg-white text-black rounded-3xl p-5">
+              <div className="flex items-center justify-between">
+                <div>
+                  <div className="font-black text-xl">MD Express</div>
+                  <div className="font-bold">كشف حساب كامل</div>
+                </div>
+                <img src="/logo.png" alt="MD" style={{ width: "52px", height: "auto" }} />
+              </div>
+
+              <div className="mt-4 space-y-1 text-sm">
+                <div>التاجر: <b>{fullStatement.traderName}</b></div>
+                <div>الفترة: <b>{fullStatement.fromDate}</b> إلى <b>{fullStatement.toDate}</b></div>
+                <div>عدد الطرود بالفترة: <b>{list.length}</b></div>
+              </div>
+
+              <div className="mt-4 border-t border-b divide-y">
+                {list.length === 0 && (
+                  <div className="py-4 text-center font-bold">ما في طرود بهالفترة</div>
+                )}
+                {list.map(function (order) {
+                  return (
+                    <div key={order["Receiving ID"]} className="py-2 flex items-center justify-between gap-3 text-sm">
+                      <div>
+                        <div className="font-black" dir="ltr">{order["Shipment Number"]}</div>
+                        <div>
+                          {order["Customer Name"]}
+                          {order["Area"] ? " - " + order["Area"] : ""}
+                        </div>
+                        <div className="text-xs">
+                          {new Date(order["Created Date"]).toLocaleDateString("ar-LB")}
+                          {" - "}
+                          <b>{statusArabic(orderStatus(order))}</b>
+                          {order["Status"] === "Delivered"
+                            ? (order["Trader Payment ID"] ? " - مدفوع" : " - غير مدفوع")
+                            : ""}
+                        </div>
+                      </div>
+                      <div className="font-black">
+                        {formatMoney(order["COD Amount"], order["COD Currency"])}
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+
+              <div className="mt-4 space-y-1 text-sm">
+                <div className="font-black text-base mb-2">التقرير المالي</div>
+
+                <div className="flex justify-between">
+                  <span>مجموع الحساب ({account.length} طرد - بلا المرتجع)</span>
+                  <b>{moneyLine(account)}</b>
+                </div>
+                <div className="flex justify-between">
+                  <span>مستلم ({delivered.length})</span>
+                  <b>{moneyLine(delivered)}</b>
+                </div>
+                <div className="flex justify-between pr-4">
+                  <span>مدفوع ({paid.length})</span>
+                  <b>{moneyLine(paid)}</b>
+                </div>
+                <div className="flex justify-between pr-4">
+                  <span>غير مدفوع - مستحق ({due.length})</span>
+                  <b>{moneyLine(due)}</b>
+                </div>
+                <div className="flex justify-between">
+                  <span>غير مستلم - بعدو عندك ({inProgress.length})</span>
+                  <b>{moneyLine(inProgress)}</b>
+                </div>
+                {progressStatuses.map(function (status) {
+                  const part = inProgress.filter(function (o) { return orderStatus(o) === status })
+                  if (part.length === 0) return null
+                  return (
+                    <div key={status} className="flex justify-between pr-4">
+                      <span>{statusArabic(status)} ({part.length})</span>
+                      <b>{moneyLine(part)}</b>
+                    </div>
+                  )
+                })}
+                <div className="flex justify-between border-t pt-2 mt-2">
+                  <span>مرتجع ({returned.length}) - ما بيدخل بالحساب</span>
+                  <b>{moneyLine(returned)}</b>
+                </div>
+              </div>
+
+              <button
+                onClick={function () { window.print() }}
+                className="w-full bg-green-600 text-white p-3 rounded-2xl font-black mt-4"
+              >
+                اطبع الكشف
+              </button>
+              <button
+                onClick={function () { setFullStatement(null) }}
+                className="w-full bg-black text-white p-3 rounded-2xl font-black mt-2"
+              >
+                سكّر
+              </button>
+            </div>
+          )
+        })()}
+
         {loading && (
           <div className="text-center py-10 text-white/50">عم نجيب التقرير...</div>
         )}
@@ -356,15 +509,15 @@ export default function TraderReportPage() {
                 <div className="grid grid-cols-3 gap-2 mt-4 text-center">
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black">{trader.orders.length}</div>
-                    <div className="text- text-white/50 mt-1">المجموع الكلي</div>
+                    <div className="text-[11px] text-white/50 mt-1">المجموع الكلي</div>
                   </div>
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black text-[#FFD700]">{due.length}</div>
-                    <div className="text- text-white/50 mt-1">مستحق</div>
+                    <div className="text-[11px] text-white/50 mt-1">مستحق</div>
                   </div>
                   <div className="bg-[#0F0F0F] rounded-2xl p-3">
                     <div className="text-xl font-black">{undelivered.length}</div>
-                    <div className="text- text-white/50 mt-1">غير مستلم</div>
+                    <div className="text-[11px] text-white/50 mt-1">غير مستلم</div>
                   </div>
                 </div>
 
@@ -382,6 +535,35 @@ export default function TraderReportPage() {
 
               {isOpen && (
                 <div className="border-t border-white/[0.06] p-5 space-y-6">
+                                    <div className="bg-[#0F0F0F] rounded-2xl p-4 space-y-3">
+                    <div className="font-black">كشف حساب كامل - ع تاريخ الريسيف</div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <div className="text-xs text-white/50 mb-1">من تاريخ</div>
+                        <input
+                          type="date"
+                          value={fromDate}
+                          onChange={function (e) { setFromDate(e.target.value) }}
+                          className="w-full bg-[#141414] border border-white/10 p-3 rounded-2xl text-white"
+                        />
+                      </div>
+                      <div>
+                        <div className="text-xs text-white/50 mb-1">لتاريخ</div>
+                        <input
+                          type="date"
+                          value={toDate}
+                          onChange={function (e) { setToDate(e.target.value) }}
+                          className="w-full bg-[#141414] border border-white/10 p-3 rounded-2xl text-white"
+                        />
+                      </div>
+                    </div>
+                    <button
+                      onClick={function () { buildFullStatement(trader) }}
+                      className="w-full py-3 rounded-2xl bg-[#FFD700] text-black font-black"
+                    >
+                      طلّع الكشف
+                    </button>
+                  </div>
 
                   <div className="grid grid-cols-1 gap-2 text-sm">
                     <div className="bg-[#0F0F0F] rounded-2xl p-3 flex justify-between">
@@ -504,7 +686,7 @@ export default function TraderReportPage() {
                                 {order["Customer Name"]}
                                 {order["Area"] ? " - " + order["Area"] : ""}
                               </div>
-                              <div className="text- text-white/40 mt-1">
+                              <div className="text-[11px] text-white/40 mt-1">
                                 {statusArabic(order["Status"])}
                               </div>
                             </div>
