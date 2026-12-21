@@ -253,8 +253,17 @@ useEffect(() => {
                 )}
               </button>
 
-                {openNotifications && (
+                 {openNotifications && (
                 <div className="absolute left-0 top-full mt-3 w- max-w- bg-[#1a1a1a] text-white shadow-2xl rounded-xl p-3 z-50 border border-white/10 max-h- overflow-y-auto">
+                  <div className="flex items-center justify-between mb-2 pb-2 border-b border-white/10">
+                    <span className="font-bold text-sm">التنبيهات</span>
+                    <button
+                      onClick={() => setOpenNotifications(false)}
+                      className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500/30 active:scale-90 transition flex items-center justify-center text-sm font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
                   {notifications.length === 0 && (
                     <div className="text-center py-8 text-gray-400">
                       لا يوجد إشعارات بعد
