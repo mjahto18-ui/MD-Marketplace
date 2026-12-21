@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [openNotifications, setOpenNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [hasNew, setHasNew] = useState(false);
+  const [expandedNotificationId, setExpandedNotificationId] = useState(null);
   const [pendingRatingIds, setPendingRatingIds] = useState([]);
 
   const [needsLocationUpdate, setNeedsLocationUpdate] = useState(false);
@@ -45,11 +46,13 @@ export default function Dashboard() {
         setUser(data.user);
         setLoading(false);
 
-        if (data.user.lastLocationUpdate) {
+          if (!data.user.lastLocationUpdate) {
+          setNeedsLocationUpdate(true);
+        } else {
           const last = new Date(data.user.lastLocationUpdate);
           const now = new Date();
           const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
-          if (diffDays >= 15) setNeedsLocationUpdate(true);
+          if (isNaN(diffDays) || diffDays >= 15) setNeedsLocationUpdate(true);
         }
 
         fetch(`/api/my-balance?customerID=${data.user.customerId}`, { credentials: 'include' })
@@ -117,10 +120,8 @@ export default function Dashboard() {
           setTimeout(() => setHasNew(false), 5000);
         }
 
-        setNotifications(newNotifications);
-        if (!openNotifications) {
-          setNotificationCount(newNotifications.length);
-        }
+         setNotifications(newNotifications);
+        setNotificationCount(data.unreadCount || 0);
       } catch (e) {
         console.log(e);
       }
@@ -157,6 +158,27 @@ useEffect(() => {
 
   return () => clearInterval(interval);
 }, [user?.customerId]);
+
+    const openNotification = async (n) => {
+    setExpandedNotificationId(expandedNotificationId === n.id ? null : n.id);
+
+    if (!n.id || n.isRead) return;
+
+    // علمها مقروءة عالشاشة دغري - من غير ما نستنى السيرفر
+    setNotifications(prev =>
+      prev.map(x => x.id === n.id ? { ...x, isRead: true } : x)
+    );
+    setNotificationCount(prev => Math.max(0, prev - 1));
+
+    // و علمها مقروءة بالجدول
+    await fetch('/api/mark-notification-read', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: n.id })
+    }).catch(() => {});
+  };
+
 
   const handleLogout = async () => {
     await fetch('/api/logout', { method: 'POST', credentials: 'include' });
@@ -212,10 +234,10 @@ useEffect(() => {
 
             <div className="relative">
               <button
-                onClick={() => {
+                
+                 onClick={() => {
                   setOpenNotifications(!openNotifications);
                   setHasNew(false);
-                  if(!openNotifications) setNotificationCount(0);
                 }}
                 className={`p-2 rounded-xl bg-white/10 active:scale-90 transition relative border
                   ${hasNew? 'animate-bounce bg-yellow-500/30 border-yellow-400' : 'border-transparent'}
@@ -233,27 +255,38 @@ useEffect(() => {
                 )}
               </button>
 
-                {openNotifications && (
+                 {openNotifications && (
                 <div className="absolute left-0 top-full mt-3 w- max-w- bg-[#1a1a1a] text-white shadow-2xl rounded-xl p-3 z-50 border border-white/10 max-h- overflow-y-auto">
+                  <div className="flex items-center justify-between mb-2 pb-2 border-b border-white/10">
+                    <span className="font-bold text-sm">التنبيهات</span>
+                    <button
+                      onClick={() => setOpenNotifications(false)}
+                      className="w-7 h-7 rounded-full bg-white/10 hover:bg-red-500/30 active:scale-90 transition flex items-center justify-center text-sm font-bold"
+                    >
+                      ✕
+                    </button>
+                  </div>
                   {notifications.length === 0 && (
                     <div className="text-center py-8 text-gray-400">
                       لا يوجد إشعارات بعد
                     </div>
                   )}
 
-                  {notifications.map((n, i) => (
+                    {notifications.map((n, i) => (
                     <div
-                      key={i}
-                      className={`border-b border-white/10 py-3 px-2 rounded-lg mb-2 last:border-0 ${
-                        i === 0 && hasNew? "bg-yellow-500/20 border border-yellow-500/30" : "bg-white/[0.03]"
+                      key={n.id || i}
+                      onClick={() => openNotification(n)}
+                      className={`border-b border-white/10 py-3 px-2 rounded-lg mb-2 last:border-0 cursor-pointer ${
+                        !n.isRead? "bg-yellow-500/20 border border-yellow-500/30" : "bg-white/[0.03] opacity-60"
                       }`}
                     >
                       <div className={`font-bold text-sm break-words ${i === 0 && hasNew? "text-yellow-300" : "text-white"}`}>
                         {n.title}
                       </div>
-                      <div className={`text-sm mt-1 break-words whitespace-pre-wrap leading-relaxed ${i === 0 && hasNew? "text-yellow-100" : "text-gray-300"}`}>
+                         <div className={`text-sm mt-1 break-words whitespace-pre-wrap leading-relaxed ${!n.isRead? "text-yellow-100" : "text-gray-300"} ${expandedNotificationId === n.id ? "" : "line-clamp-2"}`}>
                         {n.message}
                       </div>
+                      {!n.isRead && <div className="text-[10px] text-yellow-300 font-bold mt-1">● جديد - اكبس لتقرا</div>}
                       <div className="text- text-gray-500 mt-2">
                         {n.date}
                       </div>
@@ -656,6 +689,9 @@ useEffect(() => {
             <p className="text-purple-200 text-sm mb-4">
               هذا الاجراء يساعدنا في تحديد بياناتك إذا تغيّر عنوان إقامتك.
             </p>
+            <p className="text-white font-bold text-sm mb-4">
+            بعدك ساكن نفس عنوانك ؟
+             </p>
             <div className="flex gap-3 justify-center">
               <button
                 onClick={async () => {
@@ -669,7 +705,7 @@ useEffect(() => {
                 }}
                 className="bg-green-500/30 border border-green-500/50 px-4 py-2 rounded-xl text-white font-bold"
               >
-                نعم
+                نعم بعدني
               </button>
               <button
                 onClick={async () => {
@@ -691,7 +727,7 @@ useEffect(() => {
                 }}
                 className="bg-red-500/30 border border-red-500/50 px-4 py-2 rounded-xl text-white font-bold"
               >
-                لا
+                لا غيرتو
               </button>
             </div>
           </div>
