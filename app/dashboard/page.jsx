@@ -17,6 +17,7 @@ export default function Dashboard() {
   const [openNotifications, setOpenNotifications] = useState(false);
   const [notifications, setNotifications] = useState([]);
   const [hasNew, setHasNew] = useState(false);
+  const [expandedNotificationId, setExpandedNotificationId] = useState(null);
   const [pendingRatingIds, setPendingRatingIds] = useState([]);
 
   const [needsLocationUpdate, setNeedsLocationUpdate] = useState(false);
@@ -117,10 +118,8 @@ export default function Dashboard() {
           setTimeout(() => setHasNew(false), 5000);
         }
 
-        setNotifications(newNotifications);
-        if (!openNotifications) {
-          setNotificationCount(newNotifications.length);
-        }
+         setNotifications(newNotifications);
+        setNotificationCount(data.unreadCount || 0);
       } catch (e) {
         console.log(e);
       }
@@ -157,6 +156,27 @@ useEffect(() => {
 
   return () => clearInterval(interval);
 }, [user?.customerId]);
+
+    const openNotification = async (n) => {
+    setExpandedNotificationId(expandedNotificationId === n.id ? null : n.id);
+
+    if (!n.id || n.isRead) return;
+
+    // علمها مقروءة عالشاشة دغري - من غير ما نستنى السيرفر
+    setNotifications(prev =>
+      prev.map(x => x.id === n.id ? { ...x, isRead: true } : x)
+    );
+    setNotificationCount(prev => Math.max(0, prev - 1));
+
+    // و علمها مقروءة بالجدول
+    await fetch('/api/mark-notification-read', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: n.id })
+    }).catch(() => {});
+  };
+
 
   const handleLogout = async () => {
     await fetch('/api/logout', { method: 'POST', credentials: 'include' });
@@ -212,10 +232,10 @@ useEffect(() => {
 
             <div className="relative">
               <button
-                onClick={() => {
+                
+                 onClick={() => {
                   setOpenNotifications(!openNotifications);
                   setHasNew(false);
-                  if(!openNotifications) setNotificationCount(0);
                 }}
                 className={`p-2 rounded-xl bg-white/10 active:scale-90 transition relative border
                   ${hasNew? 'animate-bounce bg-yellow-500/30 border-yellow-400' : 'border-transparent'}
@@ -241,19 +261,21 @@ useEffect(() => {
                     </div>
                   )}
 
-                  {notifications.map((n, i) => (
+                    {notifications.map((n, i) => (
                     <div
-                      key={i}
-                      className={`border-b border-white/10 py-3 px-2 rounded-lg mb-2 last:border-0 ${
-                        i === 0 && hasNew? "bg-yellow-500/20 border border-yellow-500/30" : "bg-white/[0.03]"
+                      key={n.id || i}
+                      onClick={() => openNotification(n)}
+                      className={`border-b border-white/10 py-3 px-2 rounded-lg mb-2 last:border-0 cursor-pointer ${
+                        !n.isRead? "bg-yellow-500/20 border border-yellow-500/30" : "bg-white/[0.03] opacity-60"
                       }`}
                     >
                       <div className={`font-bold text-sm break-words ${i === 0 && hasNew? "text-yellow-300" : "text-white"}`}>
                         {n.title}
                       </div>
-                      <div className={`text-sm mt-1 break-words whitespace-pre-wrap leading-relaxed ${i === 0 && hasNew? "text-yellow-100" : "text-gray-300"}`}>
+                         <div className={`text-sm mt-1 break-words whitespace-pre-wrap leading-relaxed ${!n.isRead? "text-yellow-100" : "text-gray-300"} ${expandedNotificationId === n.id ? "" : "line-clamp-2"}`}>
                         {n.message}
                       </div>
+                      {!n.isRead && <div className="text-[10px] text-yellow-300 font-bold mt-1">● جديد - اكبس لتقرا</div>}
                       <div className="text- text-gray-500 mt-2">
                         {n.date}
                       </div>
