@@ -46,11 +46,13 @@ export default function Dashboard() {
         setUser(data.user);
         setLoading(false);
 
-        if (data.user.lastLocationUpdate) {
+          if (!data.user.lastLocationUpdate) {
+          setNeedsLocationUpdate(true);
+        } else {
           const last = new Date(data.user.lastLocationUpdate);
           const now = new Date();
           const diffDays = Math.floor((now - last) / (1000 * 60 * 60 * 24));
-          if (diffDays >= 15) setNeedsLocationUpdate(true);
+          if (isNaN(diffDays) || diffDays >= 15) setNeedsLocationUpdate(true);
         }
 
         fetch(`/api/my-balance?customerID=${data.user.customerId}`, { credentials: 'include' })
@@ -687,6 +689,9 @@ useEffect(() => {
             <p className="text-purple-200 text-sm mb-4">
               هذا الاجراء يساعدنا في تحديد بياناتك إذا تغيّر عنوان إقامتك.
             </p>
+            <p className="text-white font-bold text-sm mb-4">
+            بعدك ساكن نفس عنوانك ؟
+             </p>
             <div className="flex gap-3 justify-center">
               <button
                 onClick={async () => {
@@ -700,7 +705,7 @@ useEffect(() => {
                 }}
                 className="bg-green-500/30 border border-green-500/50 px-4 py-2 rounded-xl text-white font-bold"
               >
-                نعم
+                نعم بعدني
               </button>
               <button
                 onClick={async () => {
@@ -722,7 +727,7 @@ useEffect(() => {
                 }}
                 className="bg-red-500/30 border border-red-500/50 px-4 py-2 rounded-xl text-white font-bold"
               >
-                لا
+                لا غيرتو
               </button>
             </div>
           </div>
