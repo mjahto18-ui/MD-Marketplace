@@ -16,7 +16,7 @@ export async function POST(req) {
     const { error } = await supabase.from('customers').update({
       "Current Latitude": String(lat),
       "Current Longtitude": String(lng), // متل ما هي مكتوبة بجدولك حتى لو فيها غلطة
-      "Last Location Update": new Date().toLocaleDateString("en-US")
+      "Last Location Update": new Date().toISOString()
     }).eq('Customer ID', String(customerID).trim());
 
     if (error) throw error;
