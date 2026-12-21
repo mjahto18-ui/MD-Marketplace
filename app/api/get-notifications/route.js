@@ -24,25 +24,38 @@ export async function POST(req) {
     const supabase = getSupabase();
 
     // 2. جيب التنبيهات من webhook
-    const { data: rows } = await supabase.from('webhook').select('*').eq('Customer ID', customerId);
+        // 2. جيب التنبيهات من webhook - الاحدث فوق
+    const { data: rows } = await supabase
+      .from('webhook')
+      .select('*')
+      .eq('Customer ID', customerId)
+      .order('supa_id', { ascending: false })
+      .limit(10);
 
-    const notifications = (rows || [])
+    // عدد يلي مش مقروءين - هيدا يلي بيضوي الجرس
+    const { count: unreadCount } = await supabase
+      .from('webhook')
+      .select('*', { count: 'exact', head: true })
+      .eq('Customer ID', customerId)
+      .eq('Is Read', false);
+
+       const notifications = (rows || [])
     .map(r => ({
+        id: r['Webhook ID'],
         customerId: r['Customer ID'],
         title: r['Title'],
         message: r['Message'],
         image: r['Image'],
         date: r['Date'],
-      }))
-    .reverse()
-    .slice(0, 10);
+        isRead: r['Is Read'] === true,
+      }));
 
-    return NextResponse.json({
+        return NextResponse.json({
       success: true,
       notifications,
       count: notifications.length,
+      unreadCount: unreadCount || 0,
     });
-
   } catch (err) {
     console.log(err);
     return NextResponse.json({ success: false, error: err.message, notifications: [] });
