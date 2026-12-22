@@ -1,9 +1,9 @@
 export const metadata = {
-  title: "من نحن - MD-Marketplace | منصتك الرقمية الذكية في لبنان",
-  description: "منصّة متكاملة تجمع العملاء والمتاجر والسائقين في تطبيق واحد. تسوق وتوصيل سريع وآمن في لبنان مع دفع نقدي أو عبر Wish، تتبع مباشر، و+30 متجر متعاقد.",
+    title: "من نحن - MD-Marketplace | منصتك الرقمية الذكية في لبنان - MD-Group",
+  description: "MD-Marketplace هي المنصة الرقمية ضمن MD-Group في لبنان. تسوق من المتاجر، طلب خاص، توصيلة خاصة MD-Taxi، وتنسيق طرود MD Express لأصحاب الصفحات والمتاجر مع تتبع برقم الشحنة وكشف حساب للتاجر. دفع نقدي أو عبر Wish وتتبع مباشر.",
   openGraph: {
-    title: "من نحن - MD-Marketplace",
-    description: "منصتك الرقمية الذكية للتسوق والتوصيل في لبنان - تجربة آمنة وسريعة",
+    title: "من نحن - MD-Marketplace - MD-Group",
+    description: "منصتك الرقمية الذكية في لبنان: تسوق، MD-Taxi، وMD Express لتنسيق الطرود وتتبعها",
     url: "https://www.md-marketplace.store/about",
     siteName: "MD-Marketplace",
     images: [{ url: "/icon.png", width: 512, height: 512, alt: "MD-Marketplace" }],
