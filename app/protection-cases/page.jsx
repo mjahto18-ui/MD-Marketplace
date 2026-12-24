@@ -38,6 +38,7 @@ export default function ProtectionCasesPage() {
   const [uploading, setUploading] = useState(false);
   const [lockedOrder, setLockedOrder] = useState("");
   const [me, setMe] = useState(null);
+  const [caseType, setCaseType] = useState("");
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -100,6 +101,7 @@ export default function ProtectionCasesPage() {
         }
         alert("تم إرسال البلاغ بنجاح. رقم البلاغ: " + data.caseID);
         e.target.reset();
+        setCaseType("");
       } else {
         alert(data.error || "حدث خطأ أثناء إرسال البلاغ");
       }
@@ -125,7 +127,7 @@ export default function ProtectionCasesPage() {
 
           <div>
             <label className="block mb-2 font-medium">نوع البلاغ</label>
-            <select name="caseType" required className="w-full border rounded-md p-2 bg-white text-black">
+             <select name="caseType" required value={caseType} onChange={(e) => setCaseType(e.target.value)} className="w-full border rounded-md p-2 bg-white text-black">
               <option value="">اختر نوع البلاغ</option>
               <option value="طلب لم يصل">طلب لم يصل</option>
               <option value="خطأ في المنتج">خطأ في المنتج</option>
@@ -159,10 +161,16 @@ export default function ProtectionCasesPage() {
             </>
           )}
 
-          <div className="space-y-4">
+         {(caseType === "خطأ في المنتج" || caseType === "منتج تالف" || caseType === "أخرى") && (
+          <div className="space-y-4 bg-white/10 border border-white/20 rounded-md p-3">
+            <p className="font-bold text-sm">
+              {caseType === "خطأ في المنتج" && "يرجى تصوير المنتج الخطأ"}
+              {caseType === "منتج تالف" && "يرجى تصوير المنتج التالف"}
+              {caseType === "أخرى" && "إذا في صورة بتساعدنا، ارفقها"}
+            </p>
             <div>
-              <label className="block mb-2 font-medium">صورة 1 (مطلوبة)</label>
-              <input type="file" name="photo1" accept="image/*" required className="w-full bg-white text-black p-2 rounded-md" />
+              <label className="block mb-2 font-medium">صورة 1 {caseType === "أخرى" ? "(اختياري)" : "(مطلوبة)"}</label>
+              <input type="file" name="photo1" accept="image/*" required={caseType !== "أخرى"} className="w-full bg-white text-black p-2 rounded-md" />
             </div>
             <div>
               <label className="block mb-2 font-medium">صورة 2 (اختياري)</label>
@@ -173,7 +181,7 @@ export default function ProtectionCasesPage() {
               <input type="file" name="photo3" accept="image/*" className="w-full bg-white text-black p-2 rounded-md" />
             </div>
           </div>
-
+          )}
           <div className="flex items-center justify-between mt-8">
             <button type="button" onClick={() => window.history.back()} className="px-4 py-2 rounded-md bg-gray-200 text-gray-700 font-medium hover:bg-gray-300">
               إلغاء
