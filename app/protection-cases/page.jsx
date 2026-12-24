@@ -92,9 +92,12 @@ export default function ProtectionCasesPage() {
         body: JSON.stringify(payload),
       });
 
-      const data = await res.json();
+            const data = await res.json();
 
       if (data.success) {
+        if (lockedOrder) {
+          localStorage.setItem("protectionCase_" + lockedOrder, data.caseID);
+        }
         alert("تم إرسال البلاغ بنجاح. رقم البلاغ: " + data.caseID);
         e.target.reset();
       } else {
