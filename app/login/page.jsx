@@ -133,17 +133,11 @@ export default function LoginPage() {
               <div className="grid grid-cols-2 gap-4">
               <button onClick={handleAbout} className="glass rounded-3xl p-4 flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-all">
                 <div className="w-11 h-11 bg-gradient-to-br from-[#6A11CB] to-[#FF4E9A] rounded-2xl flex items-center justify-center"><Info className="w-6 h-6 text-white" /></div>
-                <div className="text-center">
-                  <div className="text-white font-bold text-base">من نحن</div>
-                  <div className="text-purple-200 text-sm">تعرف علينا</div>
-                </div>
+                <div className="text-white font-bold text-base">من نحن</div>
               </button>
               <button onClick={() => { window.location.href = "/our-story"; }} className="glass rounded-3xl p-4 flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-all">
                 <div className="w-11 h-11 bg-gradient-to-br from-[#FF4E9A] to-[#6A11CB] rounded-2xl flex items-center justify-center"><BookOpen className="w-6 h-6 text-white" /></div>
-                <div className="text-center">
-                  <div className="text-white font-bold text-base">قصة التأسيس</div>
-                  <div className="text-purple-200 text-sm">لماذا بُني النادي</div>
-                </div>
+                <div className="text-white font-bold text-base">قصة التأسيس</div>
               </button>
             </div>
             <button onClick={handleWhatsApp} className="w-full glass rounded-3xl p-5 flex items-center justify-between hover:bg-white/10 transition-all group">
