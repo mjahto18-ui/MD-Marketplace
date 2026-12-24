@@ -131,17 +131,17 @@ export default function LoginPage() {
               <div className="flex items-center gap-4"><div className="w-14 h-14 bg-gradient-to-br from-yellow-400 to-yellow-600 rounded-2xl flex items-center justify-center"><Package className="w-7 h-7 text-black" /></div><div className="text-right"><div className="text-white font-bold text-lg">تتبع شحنتك</div><div className="text-purple-200 text-sm">MD Express - بلا تسجيل دخول</div></div></div><ChevronRight className="w-6 h-6 text-white/50 group-hover:text-white transition-all" />
             </button>
               <div className="grid grid-cols-2 gap-4">
-              <button onClick={handleAbout} className="glass rounded-3xl p-5 flex flex-col items-center justify-center gap-3 hover:bg-white/10 transition-all">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#6A11CB] to-[#FF4E9A] rounded-2xl flex items-center justify-center"><Info className="w-7 h-7 text-white" /></div>
+              <button onClick={handleAbout} className="glass rounded-3xl p-4 flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-all">
+                <div className="w-11 h-11 bg-gradient-to-br from-[#6A11CB] to-[#FF4E9A] rounded-2xl flex items-center justify-center"><Info className="w-6 h-6 text-white" /></div>
                 <div className="text-center">
-                  <div className="text-white font-bold text-lg">من نحن</div>
+                  <div className="text-white font-bold text-base">من نحن</div>
                   <div className="text-purple-200 text-sm">تعرف علينا</div>
                 </div>
               </button>
-              <button onClick={() => { window.location.href = "/our-story"; }} className="glass rounded-3xl p-5 flex flex-col items-center justify-center gap-3 hover:bg-white/10 transition-all">
-                <div className="w-14 h-14 bg-gradient-to-br from-[#FF4E9A] to-[#6A11CB] rounded-2xl flex items-center justify-center"><BookOpen className="w-7 h-7 text-white" /></div>
+              <button onClick={() => { window.location.href = "/our-story"; }} className="glass rounded-3xl p-4 flex flex-col items-center justify-center gap-2 hover:bg-white/10 transition-all">
+                <div className="w-11 h-11 bg-gradient-to-br from-[#FF4E9A] to-[#6A11CB] rounded-2xl flex items-center justify-center"><BookOpen className="w-6 h-6 text-white" /></div>
                 <div className="text-center">
-                  <div className="text-white font-bold text-lg">قصة التأسيس</div>
+                  <div className="text-white font-bold text-base">قصة التأسيس</div>
                   <div className="text-purple-200 text-sm">لماذا بُني النادي</div>
                 </div>
               </button>
