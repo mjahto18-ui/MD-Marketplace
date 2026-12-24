@@ -111,7 +111,19 @@ export default function ProtectionPage() {
                 <div><label className="text-xs">Responsible</label><select value={edit.Responsible} onChange={e=>setEdit({...edit, Responsible: e.target.value})} className="w-full border rounded p-2 text-sm"><option value="">- اختر -</option>{RESPONSIBLE_OPTIONS.map(o=><option key={o} value={o}>{o}</option>)}</select></div>
                 <div><label className="text-xs">Refund Amount</label><input value={edit['Refund Amount']} onChange={e=>setEdit({...edit, 'Refund Amount': e.target.value})} className="w-full border rounded p-2 text-sm" placeholder="0" /></div>
                 <div className="col-span-2 md:col-span-1"><label className="text-xs">Admin Note</label><input value={edit['Admin Note']} onChange={e=>setEdit({...edit, 'Admin Note': e.target.value})} className="w-full border rounded p-2 text-sm" placeholder="ملاحظة" /></div>
-                <div className="col-span-2 md:col-span-5 flex gap-2 justify-end mt-2">
+                  <div className="col-span-2 md:col-span-5 flex gap-3 flex-wrap">
+                  {[c['Photo 1'], c['Photo 2'], c['Photo 3']].filter(Boolean).map((src, i) => (
+                    <a key={i} href={src} target="_blank" rel="noopener noreferrer">
+                      <img src={src} alt={`صورة ${i + 1}`} className="w-32 h-32 object-cover rounded-lg border" />
+                    </a>
+                  ))}
+                  {c['Video'] && (
+                    <a href={c['Video']} target="_blank" rel="noopener noreferrer" className="w-32 h-32 rounded-lg border bg-white flex items-center justify-center text-sm font-bold">
+                      فتح الفيديو
+                    </a>
+                  )}
+                </div>
+              <div className="col-span-2 md:col-span-5 flex gap-2 justify-end mt-2">
                   <button onClick={()=>setSelectedId(null)} className="bg-gray-300 px-4 py-2 rounded text-sm">الغاء</button>
                   <button onClick={saveEdit} className="bg-green-600 text-white px-6 py-2 rounded text-sm font-bold">حفظ التعديل</button>
                 </div>
