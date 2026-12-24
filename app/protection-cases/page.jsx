@@ -1,9 +1,20 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function ProtectionCasesPage() {
   const [uploading, setUploading] = useState(false);
+  const [lockedOrder, setLockedOrder] = useState("");
+  const [me, setMe] = useState(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    setLockedOrder(params.get("order") || "");
+    fetch("/api/me", { credentials: "include" })
+      .then(r => r.ok ? r.json() : null)
+      .then(d => setMe(d?.user || null))
+      .catch(() => setMe(null));
+  }, []);
 
   async function uploadFile(file) {
     const fd = new FormData();
@@ -31,8 +42,8 @@ export default function ProtectionCasesPage() {
       const payload = {
         caseType: formData.get("caseType"),
         description: formData.get("description"),
-        orderId: formData.get("orderId"),
-        whatsapp: formData.get("whatsapp"),
+        orderId: lockedOrder || formData.get("orderId") || "",
+        whatsapp: me?.phone || formData.get("whatsapp") || "",
         photo1: p1,
         photo2: p2,
         photo3: p3,
@@ -77,7 +88,7 @@ export default function ProtectionCasesPage() {
             <select name="caseType" required className="w-full border rounded-md p-2 bg-white text-black">
               <option value="">اختر نوع البلاغ</option>
               <option value="طلب لم يصل">طلب لم يصل</option>
-              <option value="خطأ في المنتج">خطأ في الشحن</option>
+              <option value="خطأ في المنتج">خطأ في المنتج</option>
               <option value="منتج تالف">منتج تالف</option>
               <option value="منتج مفقود ضمن الطلب">منتج مفقود ضمن الطلب</option>
               <option value="تأخير في التوصيل">تأخير في التوصيل</option>
@@ -90,17 +101,24 @@ export default function ProtectionCasesPage() {
             <textarea name="description" required rows="4" className="w-full border rounded-md p-2 bg-white text-black" placeholder="اكتب تفاصيل المشكلة هنا..."></textarea>
           </div>
 
-          <div>
-            <label className="block mb-2 font-medium">رقم الطلب (اختياري)</label>
-            <select name="orderId" className="w-full border rounded-md p-2 bg-white text-black">
-              <option value="">— بدون رقم طلب —</option>
-            </select>
-          </div>
+          {lockedOrder ? (
+            <div className="bg-white/10 border border-white/20 rounded-md p-3">
+              <p className="text-sm">الطلب: <b>#{lockedOrder.slice(0, 8)}</b></p>
+              {me?.name && <p className="text-xs opacity-80 mt-1">{me.name} - {me.phone}</p>}
+            </div>
+          ) : (
+            <>
+              <div>
+                <label className="block mb-2 font-medium">رقم الطلب (أول 8 حروف من الفاتورة)</label>
+                <input type="text" name="orderId" maxLength="8" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: a1b2c3d4" />
+              </div>
 
-          <div>
-            <label className="block mb-2 font-medium">رقم الواتساب للتواصل</label>
-            <input type="tel" name="whatsapp" required pattern="[0-9]{8}" maxLength="8" minLength="8" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: 03xxxxxx" />
-          </div>
+              <div>
+                <label className="block mb-2 font-medium">رقم الواتساب للتواصل</label>
+                <input type="tel" name="whatsapp" required pattern="[0-9]{8}" maxLength="8" minLength="8" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: 03xxxxxx" />
+              </div>
+            </>
+          )}
 
           <div className="space-y-4">
             <div>
