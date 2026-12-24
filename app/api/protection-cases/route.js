@@ -40,81 +40,104 @@ export async function POST(req) {
     if (!caseType || !description) {
       return NextResponse.json({ success: false, error: "ناقص نوع البلاغ أو الوصف" }, { status: 400 });
     }
-    if (!orderInput) {
-      return NextResponse.json({ success: false, error: "لازم تحدد الطلب" }, { status: 400 });
-    }
 
     // اذا مسجل دخول منعرفو من السيشن، واذا لا فهو زائر
     const sessionUser = await getCustomer().catch(() => null);
 
-    // منجيب الأوردر: كامل 36 حرف من الداشبورد، او اول 8 من الزائر
-    let orderQuery = supabase
-      .from('order_requuest')
-      .select('"Request ID", "customer ID", "Assigned Driver", "Mobile"');
-
-    if (orderInput.length > 8) {
-      orderQuery = orderQuery.eq('"Request ID"', orderInput);
-    } else {
-      orderQuery = orderQuery.ilike('"Request ID"', orderInput + "%");
-    }
-
-    const { data: orders, error: orderError } = await orderQuery.limit(2);
-    if (orderError) throw orderError;
-    if (!orders?.length) {
-      return NextResponse.json({ success: false, error: "ما لقينا هالطلب، تأكد من الرقم" }, { status: 404 });
-    }
-    if (orders.length > 1) {
-      return NextResponse.json({ success: false, error: "رقم الطلب مش واضح، تواصل معنا واتساب" }, { status: 400 });
-    }
-
-    const order = orders[0];
-
-    // منتأكد انو الطلب إلو
+    // منحدد مين صاحب البلاغ ورقمو
     let whatsapp = "";
+    let customerId = "";
+    let guestPhone = "";
+
     if (sessionUser) {
-      const myCustomerId = String(sessionUser["Customer ID"] || "").trim().toLowerCase();
-      const orderCustomerId = String(order["customer ID"] || "").trim().toLowerCase();
-      if (!myCustomerId || myCustomerId !== orderCustomerId) {
-        return NextResponse.json({ success: false, error: "هالطلب مش إلك" }, { status: 403 });
-      }
-      // الرقم متل ما هو مخزن باليوزرز حتى التريغر يلاقيه
       whatsapp = String(sessionUser["Mobile"] || "").trim();
+      customerId = String(sessionUser["Customer ID"] || "").trim();
     } else {
-      const phone = normalizePhone(body.whatsapp);
-      if (phone.length !== 8) {
+      guestPhone = normalizePhone(body.whatsapp);
+      if (guestPhone.length !== 8) {
         return NextResponse.json({ success: false, error: "رقم الواتساب لازم يكون 8 ارقام" }, { status: 400 });
       }
-      if (normalizePhone(order["Mobile"]) !== phone) {
-        return NextResponse.json({ success: false, error: "رقم التلفون ما بيطابق هالطلب" }, { status: 403 });
-      }
-      // مندور على اليوزر حتى ناخد رقمو بصيغتو المخزنة
-      const phoneNoZero = phone.replace(/^0+/, "");
+      // مندور على اليوزر حتى ناخد رقمو بصيغتو المخزنة وآيديه اذا موجود
+      const phoneNoZero = guestPhone.replace(/^0+/, "");
       const { data: users } = await supabase
         .from('users')
-        .select('"Mobile"')
-        .or(`Mobile.eq.${phone},Mobile.eq.${phoneNoZero}`)
+        .select('"Mobile", "Customer ID"')
+        .or(`Mobile.eq.${guestPhone},Mobile.eq.${phoneNoZero}`)
         .limit(1);
-      whatsapp = users?.[0]?.["Mobile"] || phone;
+      whatsapp = users?.[0]?.["Mobile"] || guestPhone;
+      customerId = users?.[0]?.["Customer ID"] || "";
     }
 
-    // المتجر من تفاصيل الطلب، اذا اكتر من متجر منتركها فاضية وانتو بتتابعوا
-    const { data: details } = await supabase
-      .from('order_details')
-      .select('"Store ID"')
-      .eq('"Request ID"', order["Request ID"]);
+    // الداتا اللي رح تنحفظ، بتتعبى حسب نوع الرقم
+    let orderIdToSave = "";
+    let storeId = "";
+    let driverId = "";
 
-    const storeIds = [...new Set((details || []).map(d => String(d["Store ID"] || "").trim()).filter(Boolean))];
-    const storeId = storeIds.length === 1 ? storeIds[0] : "";
+    if (!orderInput) {
+      // بلاغ عام بلا طلب، بينحفظ برقم الواتساب والوصف بس
+      orderIdToSave = "";
+    } else if (/^MD-/i.test(orderInput)) {
+      // رقم شحنة اكسبرس، منخزنو متل ما هو حتى تتابعوه
+      orderIdToSave = orderInput;
+    } else {
+      // طلب متجر: كامل 36 حرف من الداشبورد، او اول 8 من الزائر
+      let orderQuery = supabase
+        .from('order_requuest')
+        .select('"Request ID", "customer ID", "Assigned Driver", "Mobile"');
+
+      if (orderInput.length > 8) {
+        orderQuery = orderQuery.eq('"Request ID"', orderInput);
+      } else {
+        orderQuery = orderQuery.ilike('"Request ID"', orderInput + "%");
+      }
+
+      const { data: orders, error: orderError } = await orderQuery.limit(2);
+      if (orderError) throw orderError;
+      if (!orders?.length) {
+        return NextResponse.json({ success: false, error: "ما لقينا هالطلب، تأكد من الرقم أو اتركو فاضي" }, { status: 404 });
+      }
+      if (orders.length > 1) {
+        return NextResponse.json({ success: false, error: "رقم الطلب مش واضح، تواصل معنا واتساب" }, { status: 400 });
+      }
+
+      const order = orders[0];
+
+      // منتأكد انو الطلب إلو
+      if (sessionUser) {
+        const myCustomerId = String(sessionUser["Customer ID"] || "").trim().toLowerCase();
+        const orderCustomerId = String(order["customer ID"] || "").trim().toLowerCase();
+        if (!myCustomerId || myCustomerId !== orderCustomerId) {
+          return NextResponse.json({ success: false, error: "هالطلب مش إلك" }, { status: 403 });
+        }
+      } else {
+        if (normalizePhone(order["Mobile"]) !== guestPhone) {
+          return NextResponse.json({ success: false, error: "رقم التلفون ما بيطابق هالطلب" }, { status: 403 });
+        }
+      }
+
+      orderIdToSave = order["Request ID"];
+      customerId = order["customer ID"] || customerId;
+      driverId = order["Assigned Driver"] || "";
+
+      // المتجر من تفاصيل الطلب، اذا اكتر من متجر منتركها فاضية وانتو بتتابعوا
+      const { data: details } = await supabase
+        .from('order_details')
+        .select('"Store ID"')
+        .eq('"Request ID"', order["Request ID"]);
+
+      const storeIds = [...new Set((details || []).map(d => String(d["Store ID"] || "").trim()).filter(Boolean))];
+      storeId = storeIds.length === 1 ? storeIds[0] : "";
+    }
 
     const lastID = await getLastCaseID(supabase);
     const caseID = generateCaseID(lastID);
 
     const { error: insertError } = await supabase.from('protection_cases').insert([{
       "Case ID": caseID,
-      "Order ID": order["Request ID"],
-      "Customer ID": order["customer ID"] || "",
+      "Order ID": orderIdToSave,
+      "Customer ID": customerId,
       "Store ID": storeId,
-      "Driver ID": order["Assigned Driver"] || "",
+      "Driver ID": driverId,
       "Case Type": caseType,
       "Description": description,
       "Photo 1": body.photo1 || "",
