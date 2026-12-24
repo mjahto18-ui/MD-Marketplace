@@ -160,9 +160,9 @@ export default function OurStoryPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <div className="absolute top-4 left-4 z-50">
-        <Link href="/about" className="bg-gradient-to-l from-[#6A11CB] to-[#FF4E9A] text-white px-6 py-2 rounded-full font-semibold shadow-lg hover:opacity-90 transition">
-          ← العودة لمن نحن
+            <div className="absolute top-4 left-4 z-50">
+        <Link href="/login" className="bg-gradient-to-l from-[#6A11CB] to-[#FF4E9A] text-white px-6 py-2 rounded-full font-semibold shadow-lg hover:opacity-90 transition">
+          العودة لتسجيل الدخول →
         </Link>
       </div>
 
