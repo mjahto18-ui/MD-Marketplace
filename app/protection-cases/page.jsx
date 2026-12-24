@@ -2,6 +2,38 @@
 
 import { useEffect, useState } from "react";
 
+// ضغط الصورة لـ webp قبل الرفع، اكبر ضلع 1200 حتى تضل واضحة كدليل
+async function compressToWebp(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const MAX = 1200;
+      let w = img.width;
+      let h = img.height;
+
+      if (w > MAX || h > MAX) {
+        const ratio = Math.min(MAX / w, MAX / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(img, 0, 0, w, h);
+
+      canvas.toBlob((blob) => {
+        URL.revokeObjectURL(img.src);
+        if (blob) resolve(blob);
+        else reject(new Error("ما قدرنا نضغط الصورة"));
+      }, "image/webp", 0.8);
+    };
+    img.onerror = () => reject(new Error("هيدي الصورة ما عم تنقرا"));
+    img.src = URL.createObjectURL(file);
+  });
+}
+
 export default function ProtectionCasesPage() {
   const [uploading, setUploading] = useState(false);
   const [lockedOrder, setLockedOrder] = useState("");
@@ -16,12 +48,15 @@ export default function ProtectionCasesPage() {
       .catch(() => setMe(null));
   }, []);
 
-  async function uploadFile(file) {
+    async function uploadFile(file) {
+    const compressed = await compressToWebp(file);
     const fd = new FormData();
-    fd.append("file", file);
-    const r = await fetch("/api/upload-image", { method: "POST", body: fd });
+    fd.append("file", compressed, "protection.webp");
+    fd.append("folder", "protection-cases");
+    const r = await fetch("/api/upload", { method: "POST", body: fd });
     const d = await r.json();
-    return d.url || "";
+    if (!r.ok || !d.url) throw new Error(d.error || "فشل رفع الصورة");
+    return d.url;
   }
 
   async function handleSubmit(e) {
@@ -63,8 +98,10 @@ export default function ProtectionCasesPage() {
         alert("تم إرسال البلاغ بنجاح. رقم البلاغ: " + data.caseID);
         e.target.reset();
       } else {
-        alert("حدث خطأ أثناء إرسال البلاغ");
+        alert(data.error || "حدث خطأ أثناء إرسال البلاغ");
       }
+       } catch (err) {
+      alert(err.message || "حدث خطأ، جرّب مرة تانية");
     } finally {
       setUploading(false);
     }
@@ -108,11 +145,10 @@ export default function ProtectionCasesPage() {
             </div>
           ) : (
             <>
-              <div>
-                <label className="block mb-2 font-medium">رقم الطلب (أول 8 حروف من الفاتورة)</label>
-                <input type="text" name="orderId" maxLength="8" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: a1b2c3d4" />
+                 <div>
+                <label className="block mb-2 font-medium">رقم الطلب أو رقم الشحنة (إذا موجود)</label>
+                <input type="text" name="orderId" maxLength="36" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: a1b2c3d4 أو MD-123456789" />
               </div>
-
               <div>
                 <label className="block mb-2 font-medium">رقم الواتساب للتواصل</label>
                 <input type="tel" name="whatsapp" required pattern="[0-9]{8}" maxLength="8" minLength="8" className="w-full border rounded-md p-2 bg-white text-black" placeholder="مثال: 03xxxxxx" />
