@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer } from "lucide-react";
+import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer, Shield } from "lucide-react";
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
@@ -510,6 +510,8 @@ useEffect(() => {
                     else timerBg = 'bg-emerald-500';
                   }
                   const overpay = pendings.find(p => String(p["Request ID"]).trim().toLowerCase() === String(o.requestID).trim().toLowerCase());
+                  const deliveredTime = o.deliveredAt ? new Date(o.deliveredAt).getTime() : null;
+                  const showProtection = deliveredTime && (now - deliveredTime) < 48 * 60 * 60 * 1000;
 
                   return (
                   <div key={o.requestID} className="bg-white/5 rounded-xl p-3 border border-white/5">
@@ -548,6 +550,19 @@ useEffect(() => {
                         </button>
                       </div>
                     )}
+
+                    {showProtection && (
+                <div className="mt-2 bg-white/[0.07] border border-white/10 rounded-xl p-2.5 flex justify-between items-center">
+               <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-purple-300" />
+              <p className="text-purple-100 text-xs font-bold">في مشكلة بهالطلب؟</p>
+               </div>
+               <button onClick={() => router.push(`/protection-cases?order=${o.requestID}`)} className="bg-white/10 border border-white/20 text-white px-4 py-1.5 rounded-full text-xs font-black active:scale-95">
+                بلاغ 
+              </button>
+             </div>
+             )}
+
 
                     {isActiveTimer && (
                       <div className="mt-2 bg-white/[0.07] border border-white/10 rounded-lg px-3 py-2 flex items-center justify-between">
