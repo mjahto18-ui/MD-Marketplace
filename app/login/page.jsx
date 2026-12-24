@@ -145,7 +145,7 @@ export default function LoginPage() {
                   <div className="text-purple-200 text-sm">لماذا بُني النادي</div>
                 </div>
               </button>
-            </div>>
+            </div>
             <button onClick={handleWhatsApp} className="w-full glass rounded-3xl p-5 flex items-center justify-between hover:bg-white/10 transition-all group">
               <div className="flex items-center gap-4"><div className="w-14 h-14 bg-gradient-to-br from-green-600 to-green-800 rounded-2xl flex items-center justify-center"><MessageCircle className="w-7 h-7 text-white" /></div><div className="text-right"><div className="text-white font-bold text-lg">راسلنا</div><div className="text-purple-200 text-sm">تواصل معنا لأي استفسار أو مساعدة</div></div></div><ChevronRight className="w-6 h-6 text-white/50 group-hover:text-white transition-all" />
             </button>
