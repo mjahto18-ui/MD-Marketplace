@@ -1,9 +1,7 @@
 export const dynamic = "force-dynamic";
 import { NextResponse } from "next/server";
 import { createClient } from '@supabase/supabase-js';
-
-const APP_ID = process.env.APPSHEET_APP_ID;
-const API_KEY = process.env.APPSHEET_API_KEY;
+import { getCustomer } from "@/lib/auth";
 
 function getSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
@@ -11,8 +9,7 @@ function getSupabase() {
   return createClient(url, key);
 }
 
-async function getLastCaseID() {
-  const supabase = getSupabase();
+async function getLastCaseID(supabase) {
   const { data } = await supabase.from('protection_cases').select('"Case ID"').order('supa_id', { ascending: false }).limit(1);
   if (!data?.length) return "REF-000000";
   return data[0]['Case ID'] || "REF-000000";
@@ -23,82 +20,113 @@ function generateCaseID(lastID) {
   return `REF-${String(number).padStart(6, "0")}`;
 }
 
-// من Supabase
-async function getCustomerName(phone) {
-  const supabase = getSupabase();
-  const { data } = await supabase.from('users').select('*').eq('Mobile', String(phone).trim()).limit(1);
-  if (data?.[0]) return data[0]['Name'] || "زائر";
-  return "زائر";
+// منوحد صيغة الرقم حتى نقارن صح: 03123456
+function normalizePhone(phone) {
+  let d = String(phone || "").replace(/\D/g, "");
+  if (d.startsWith("961")) d = d.slice(3);
+  if (d.length === 7) d = "0" + d;
+  return d;
 }
 
 export async function POST(req) {
   try {
     const body = await req.json();
+    const supabase = getSupabase();
 
-    const lastID = await getLastCaseID();
+    const caseType = String(body.caseType || "").trim();
+    const description = String(body.description || "").trim();
+    const orderInput = String(body.orderId || "").trim();
+
+    if (!caseType || !description) {
+      return NextResponse.json({ success: false, error: "ناقص نوع البلاغ أو الوصف" }, { status: 400 });
+    }
+    if (!orderInput) {
+      return NextResponse.json({ success: false, error: "لازم تحدد الطلب" }, { status: 400 });
+    }
+
+    // اذا مسجل دخول منعرفو من السيشن، واذا لا فهو زائر
+    const sessionUser = await getCustomer().catch(() => null);
+
+    // منجيب الأوردر: كامل 36 حرف من الداشبورد، او اول 8 من الزائر
+    let orderQuery = supabase
+      .from('order_requuest')
+      .select('"Request ID", "customer ID", "Assigned Driver", "Mobile"');
+
+    if (orderInput.length > 8) {
+      orderQuery = orderQuery.eq('"Request ID"', orderInput);
+    } else {
+      orderQuery = orderQuery.ilike('"Request ID"', orderInput + "%");
+    }
+
+    const { data: orders, error: orderError } = await orderQuery.limit(2);
+    if (orderError) throw orderError;
+    if (!orders?.length) {
+      return NextResponse.json({ success: false, error: "ما لقينا هالطلب، تأكد من الرقم" }, { status: 404 });
+    }
+    if (orders.length > 1) {
+      return NextResponse.json({ success: false, error: "رقم الطلب مش واضح، تواصل معنا واتساب" }, { status: 400 });
+    }
+
+    const order = orders[0];
+
+    // منتأكد انو الطلب إلو
+    let whatsapp = "";
+    if (sessionUser) {
+      const myCustomerId = String(sessionUser["Customer ID"] || "").trim().toLowerCase();
+      const orderCustomerId = String(order["customer ID"] || "").trim().toLowerCase();
+      if (!myCustomerId || myCustomerId !== orderCustomerId) {
+        return NextResponse.json({ success: false, error: "هالطلب مش إلك" }, { status: 403 });
+      }
+      // الرقم متل ما هو مخزن باليوزرز حتى التريغر يلاقيه
+      whatsapp = String(sessionUser["Mobile"] || "").trim();
+    } else {
+      const phone = normalizePhone(body.whatsapp);
+      if (phone.length !== 8) {
+        return NextResponse.json({ success: false, error: "رقم الواتساب لازم يكون 8 ارقام" }, { status: 400 });
+      }
+      if (normalizePhone(order["Mobile"]) !== phone) {
+        return NextResponse.json({ success: false, error: "رقم التلفون ما بيطابق هالطلب" }, { status: 403 });
+      }
+      // مندور على اليوزر حتى ناخد رقمو بصيغتو المخزنة
+      const phoneNoZero = phone.replace(/^0+/, "");
+      const { data: users } = await supabase
+        .from('users')
+        .select('"Mobile"')
+        .or(`Mobile.eq.${phone},Mobile.eq.${phoneNoZero}`)
+        .limit(1);
+      whatsapp = users?.[0]?.["Mobile"] || phone;
+    }
+
+    // المتجر من تفاصيل الطلب، اذا اكتر من متجر منتركها فاضية وانتو بتتابعوا
+    const { data: details } = await supabase
+      .from('order_details')
+      .select('"Store ID"')
+      .eq('"Request ID"', order["Request ID"]);
+
+    const storeIds = [...new Set((details || []).map(d => String(d["Store ID"] || "").trim()).filter(Boolean))];
+    const storeId = storeIds.length === 1 ? storeIds[0] : "";
+
+    const lastID = await getLastCaseID(supabase);
     const caseID = generateCaseID(lastID);
-    const customerName = await getCustomerName(body.whatsapp);
 
-    console.log("Creating case:", caseID, "for", customerName);
+    const { error: insertError } = await supabase.from('protection_cases').insert([{
+      "Case ID": caseID,
+      "Order ID": order["Request ID"],
+      "Customer ID": order["customer ID"] || "",
+      "Store ID": storeId,
+      "Driver ID": order["Assigned Driver"] || "",
+      "Case Type": caseType,
+      "Description": description,
+      "Photo 1": body.photo1 || "",
+      "Photo 2": body.photo2 || "",
+      "Photo 3": body.photo3 || "",
+      "Video": body.video || "",
+      "Status": "Pending",
+      "WhatsApp Chat": whatsapp,
+      "Created Date": new Date().toISOString()
+    }]);
 
-    // 🔥 الكتابة عن طريق AppSheet مشان الصور تضل محفوظة بـ Google Drive
-    const res = await fetch(`https://api.appsheet.com/api/v2/apps/${APP_ID}/tables/Protection Cases/Action`, {
-      method: "POST",
-      headers: {
-        "ApplicationAccessKey": API_KEY,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        Action: "Add",
-        Properties: { Locale: "en-US" },
-        Rows: [{
-          "Case ID": caseID,
-          "Order ID": body.orderId || "",
-          "Customer ID": customerName,
-          "Store ID": body.storeId || "",
-          "Driver ID": body.driverId || "",
-          "Case Type": body.caseType || "",
-          "Description": body.description || "",
-          "Photo 1": body.photo1 || "",
-          "Photo 2": body.photo2 || "",
-          "Photo 3": body.photo3 || "",
-          "Video": body.video || "",
-          "Status": "Pending",
-          "Decision": "",
-          "Refund Amount": "",
-          "Admin Note": "",
-          "WhatsApp Chat": body.whatsapp || "",
-          "Created Date": new Date().toISOString(),
-          "Close Date": "",
-          "Responsible": ""
-        }]
-      })
-    });
-
-    const text = await res.text();
-    console.log("AppSheet:", res.status, text);
-    if (!res.ok) throw new Error(text);
-
-    // وكمان اكتب نسخة بـ Supabase
-    try {
-      const supabase = getSupabase();
-      await supabase.from('protection_cases').insert([{
-        "Case ID": caseID,
-        "Order ID": body.orderId || "",
-        "Customer ID": customerName,
-        "Store ID": body.storeId || "",
-        "Driver ID": body.driverId || "",
-        "Case Type": body.caseType || "",
-        "Description": body.description || "",
-        "Photo 1": body.photo1 || "",
-        "Photo 2": body.photo2 || "",
-        "Photo 3": body.photo3 || "",
-        "Video": body.video || "",
-        "Status": "Pending",
-        "WhatsApp Chat": body.whatsapp || "",
-        "Created Date": new Date().toISOString()
-      }]);
-    } catch(e) { console.log("Supabase backup insert failed", e.message) }
+    if (insertError) throw insertError;
 
     return NextResponse.json({ success: true, caseID, message: "تم إرسال البلاغ بنجاح" });
   } catch (err) {
