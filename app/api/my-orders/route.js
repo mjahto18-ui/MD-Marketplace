@@ -43,7 +43,7 @@ export async function GET(req) {
 
     const { data: rows, error } = await supabase
       .from('order_requuest')
-      .select('"Request ID", "Cerated Date", "Pickup At", "Items Cost", "Delivery Fee", "Total Amount", "Approval Status", "Delivery Status", "Free Delivery Used", "Customer Latitude", "Customer Longitude", "Current Location"')
+      .select('"Request ID", "Cerated Date", "Pickup At", "Delivered At", "Items Cost", "Delivery Fee", "Total Amount", "Approval Status", "Delivery Status", "Free Delivery Used", "Customer Latitude", "Customer Longitude", "Current Location"')
       .ilike('"customer ID"', custId)
       .order('"Cerated Date"', { ascending: false });
 
@@ -61,6 +61,7 @@ export async function GET(req) {
         requestID: r['Request ID'],
         date: r['Cerated Date'],
         pickupAt: r['Pickup At'],
+        deliveredAt: r['Delivered At'],
         itemsCost: r['Items Cost'],
         deliveryFee: r['Delivery Fee'],
         total: r['Total Amount'],
