@@ -511,7 +511,7 @@ useEffect(() => {
                   }
                   const overpay = pendings.find(p => String(p["Request ID"]).trim().toLowerCase() === String(o.requestID).trim().toLowerCase());
                   const deliveredTime = o.deliveredAt ? new Date(o.deliveredAt).getTime() : null;
-                  const showProtection = deliveredTime && (now - deliveredTime) < 48 * 60 * 60 * 1000;
+                  const showProtection = deliveredTime && (now - deliveredTime) < 6 * 60 * 60 * 1000;
 
                   return (
                   <div key={o.requestID} className="bg-white/5 rounded-xl p-3 border border-white/5">
