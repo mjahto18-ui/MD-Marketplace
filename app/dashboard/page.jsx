@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer, Shield } from "lucide-react";
+import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer, Shield, Network } from "lucide-react";
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
@@ -407,6 +407,31 @@ useEffect(() => {
             Add To Google Wallet
           </button>
         </div>
+        
+ {/* --- كرت Admin Map - بس للأدمن --- */}
+{(user?.role === "admin" || user?.role === "Admin" || user?.isAdmin) && (
+  <button
+    onClick={() => router.push("/admin/map")}
+    className="w-full text-right bg-gradient-to-br from-cyan-500/20 to-blue-600/20 backdrop-blur-xl border border-cyan-400/30 rounded-2xl p-4 active:scale-[0.98] transition"
+  >
+    <div className="flex items-center justify-between">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-cyan-400/20 border border-cyan-300/30 flex items-center justify-center">
+          <Network className="w-6 h-6 text-cyan-300" />
+        </div>
+
+        <div>
+          <p className="text-white font-black">Admin Map</p>
+          <p className="text-cyan-100/70 text-xs mt-0.5">
+            خريطة المشروع والجداول والوصلات
+          </p>
+        </div>
+      </div>
+
+      <ChevronRight className="w-5 h-5 text-cyan-200 rotate-180" />
+    </div>
+  </button>
+)}
 
        
 
