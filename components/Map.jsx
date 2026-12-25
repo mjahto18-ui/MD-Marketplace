@@ -130,10 +130,17 @@ export default function Map({ lat, lng, customerLat, customerLng, driverLat, dri
 
     customerMarkerRef.current?.setLngLat([cLng, cLat]);
 
-    if (!hasDriver) {
-      driverMarkerRef.current?.getElement().style.display = 'none';
+        if (!hasDriver) {
+      if (driverMarkerRef.current) {
+        driverMarkerRef.current.getElement().style.display = 'none';
+      }
       map.flyTo({ center: [cLng, cLat], zoom: 15, duration: 800 });
       return;
+    }
+
+    driverMarkerRef.current?.setLngLat([dLng, dLat]);
+    if (driverMarkerRef.current) {
+      driverMarkerRef.current.getElement().style.display = '';
     }
 
     driverMarkerRef.current?.setLngLat([dLng, dLat]);
