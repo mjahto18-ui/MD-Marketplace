@@ -111,14 +111,16 @@ export default function GuestStatsMap({ data = [] }) {
       attributionControl: { compact: true },
     });
 
-    map.addControl(new maplibregl.NavigationControl(), 'top-left');
+        map.addControl(new maplibregl.NavigationControl(), 'top-left');
+    map.on('load', () => map.resize());
+    setTimeout(() => map.resize(), 300);
     mapRef.current = map;
 
     return () => {
       map.remove();
       mapRef.current = null;
     };
-  }, []);
+  }, [points.length > 0]);
 
   // رسم الدبابيس والزووم الاوتوماتيك على كل النقاط
   useEffect(() => {
@@ -174,9 +176,7 @@ export default function GuestStatsMap({ data = [] }) {
     return <div className="p-10 text-center text-gray-500">ما في نقاط صالحة للعرض</div>
   }
 
-  return (
-    <div style={{ height: '600px', width: '100%', background: '#e5e7eb' }}>
-      <div ref={containerRef} style={{ height: '100%', width: '100%' }} />
-    </div>
+    return (
+    <div ref={containerRef} style={{ height: '600px', width: '100%', background: '#e5e7eb' }} />
   );
 }
