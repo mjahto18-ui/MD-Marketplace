@@ -125,7 +125,7 @@ export default function GuestStatsMap({ data = [] }) {
     const map = mapRef.current;
     if (!map || points.length === 0) return;
 
-    // منشيل الدبابيس القديمة
+    //  منشيل الدبابيس القديمة
     markersRef.current.forEach((marker) => marker.remove());
     markersRef.current = [];
 
