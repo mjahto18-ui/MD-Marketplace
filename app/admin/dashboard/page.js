@@ -541,8 +541,10 @@ export default function Dashboard(){
             <OperationItem label="مسؤولين الابراج" href="/admin/geofence-managers" icon="👤" sub="مسؤولين الابراج - service_type" />
             <OperationItem label="اعلان Wallet - Google Wallet" href="/admin/wallet-messages" icon="📣" sub="ابعت عرض لكل الكروت - او لزبون واحد" />
             <OperationItem label="MD Express - الشحن" href="/admin/express" icon="📦" sub="استلام وفرز وستاندات وتجار" />
-           
-          </div>
+            {myRole === 'Admin' && (
+              <OperationItem label="Admin Map - خريطة المشروع" href="/admin/map" icon="🕸️" sub="الصفحات والـ API والجداول والوصلات بيناتن" />
+            )}
+             </div>
         </section>
 
         {/* MAIN STATUS CARDS */}
