@@ -143,8 +143,6 @@ export default function Map({ lat, lng, customerLat, customerLng, driverLat, dri
       driverMarkerRef.current.getElement().style.display = '';
     }
 
-    driverMarkerRef.current?.setLngLat([dLng, dLat]);
-    driverMarkerRef.current?.getElement().style.display = '';
 
     map.fitBounds([[cLng, cLat], [dLng, dLat]], { padding: 60, maxZoom: 16, duration: 800 });
 
