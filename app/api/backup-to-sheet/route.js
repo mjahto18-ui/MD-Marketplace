@@ -92,8 +92,8 @@ function rowToLine(row, columns, hasDeletedCol) {
   return line;
 }
 
-async function copyTableFull(supabase, sheets, spreadsheetId, table) {
-  const headers = await getHeaders(sheets, spreadsheetId, table);
+async function copyTableFull(supabase, sheets, spreadsheetId, table, prefetchedHeaders) {
+  const headers = prefetchedHeaders || await getHeaders(sheets, spreadsheetId, table);
   const columns = headers.filter(h => h !== 'md_deleted_at');
   const hasDeletedCol = headers.includes('md_deleted_at');
   if (columns.length === 0) throw new Error('no headers');
@@ -117,12 +117,13 @@ async function copyTableFull(supabase, sheets, spreadsheetId, table) {
   return values.length;
 }
 
-async function copyTableIncremental(supabase, sheets, spreadsheetId, table, since) {
-  const headers = await getHeaders(sheets, spreadsheetId, table);
+async function copyTableIncremental(supabase, sheets, spreadsheetId, table, since, prefetchedHeaders) {
+  const headers = prefetchedHeaders || await getHeaders(sheets, spreadsheetId, table);
   const columns = headers.filter(h => h !== 'md_deleted_at');
   const hasDeletedCol = headers.includes('md_deleted_at');
   if (columns.length === 0) throw new Error('no headers');
 
+  
   const changed = await fetchRows(supabase, table, columns, since);
   if (changed.length === 0) return 0;
 
@@ -274,11 +275,22 @@ export async function GET(req) {
     const results = {};
     const errors = {};
 
+        const headersBatch = await sheets.spreadsheets.values.batchGet({
+      spreadsheetId,
+      ranges: tables.map(t => `'${t}'!1:1`),
+    });
+
+    const headersByTable = {};
+    tables.forEach((t, i) => {
+      const vals = headersBatch.data.valueRanges[i]?.values?.[0] || [];
+      headersByTable[t] = vals.map(h => h.trim()).filter(Boolean);
+    });
+
     for (const t of tables) {
       try {
-        results[t] = mode === 'incremental'
-          ? await copyTableIncremental(supabase, sheets, spreadsheetId, t, since)
-          : await copyTableFull(supabase, sheets, spreadsheetId, t);
+          results[t] = mode === 'incremental'
+          ? await copyTableIncremental(supabase, sheets, spreadsheetId, t, since, headersByTable[t])
+          : await copyTableFull(supabase, sheets, spreadsheetId, t, headersByTable[t]);
       } catch (e) {
         errors[t] = e.message;
       }
