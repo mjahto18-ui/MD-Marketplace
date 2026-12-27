@@ -64,8 +64,11 @@ https://www.md-marketplace.store/admin/login
   // 3. القبول والرفض - نفس منطق الكوستمر
   const handleAction = async (store, newStatus) => {
     const actionText = newStatus === 'Active' ? 'قبول المتجر' : 'رفض المتجر'
-    const confirmed = confirm(`${actionText} - ${store['Store Name']} (${store['Store ID']}) ؟`)
+     const confirmed = confirm(`${actionText} - ${store['Store Name']} (${store['Store ID']}) ؟`)
     if(!confirmed) return
+
+    // افتح نافذة فاضية هلق مع الكبسة - التلفون بيحجب الفتح بعد الانتظار
+    const waWindow = newStatus === 'Active' ? window.open('', '_blank') : null
 
     const { data, error } = await supabase
       .from('stores')
@@ -73,7 +76,7 @@ https://www.md-marketplace.store/admin/login
       .eq('Store ID', store['Store ID'])
       .select()
 
-    if(error){ alert("Error: " + error.message); return }
+        if(error){ if(waWindow) waWindow.close(); alert("Error: " + error.message); return }
     if(!data || data.length===0){
       await supabase.from('stores').update({ 'Status': newStatus }).eq('supa_id', store['supa_id'])
     }
@@ -94,8 +97,11 @@ https://www.md-marketplace.store/admin/login
       const pin = newUser?.PIN || 'تواصل مع الادارة لمعرفة كلمة السر';
 
       const waLink = getWhatsAppLink(store, pin)
-      if(waLink) window.open(waLink, '_blank')
-      else alert(`تم قبول ${store['Store Name']} بنجاح، بس ما في رقم واتساب صحيح - PIN هو ${pin}`)
+      if(waLink && waWindow) waWindow.location.href = waLink
+      else {
+        if(waWindow) waWindow.close()
+        alert(`تم قبول ${store['Store Name']} بنجاح، بس ما في رقم واتساب صحيح - PIN هو ${pin}`)
+      }
     }
 
     setStores(prev => prev.filter(s => s['Store ID'] !== store['Store ID']))
