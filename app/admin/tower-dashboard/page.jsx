@@ -108,7 +108,7 @@ setWallet({ earned, paid, remaining: earned - paid });
       const { data: oRows } = await supabase.from("order_requuest").select("*").eq(COL_TOWER_ID, towerId).order("Cerated Date", { ascending: false }).limit(200);
       setOrders(oRows || []);
       // --- كاش بندينغ - بس لبرجي ---
-     const { data: cpRows } = await supabase.from("order_requuest").select("Request ID, Total Amount").eq(COL_TOWER_ID, towerId).eq("Final Payment Method", "Cash").eq("Cash Status", "Pending");
+     const { data: cpRows } = await supabase.from("order_requuest").select('"Request ID", "Total Amount"').eq(COL_TOWER_ID, towerId).eq("Final Payment Method", "Cash").eq("Cash Status", "Pending");
     setCashPendingCount(cpRows?.length || 0);
     setCashPendingTotal((cpRows || []).reduce((s, r) => s + Number(String(r["Total Amount"] || 0).replace(/,/g, "")) || 0, 0));
       const { data: tRows } = await supabase.from("taxi_orders").select("*").eq(COL_TOWER_ID, towerId).order("created_at", { ascending: false }).limit(200);
