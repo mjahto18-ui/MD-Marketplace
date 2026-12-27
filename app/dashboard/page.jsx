@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
-import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer } from "lucide-react";
+import { User, Package, MapPin, LogOut, ShoppingBag, MessageCircle, ChevronRight, Bell, Star, Wallet, RefreshCcw, Gift, Crown, TrendingUp, Clock, Timer, Shield } from "lucide-react";
 import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
 
@@ -19,6 +19,7 @@ export default function Dashboard() {
   const [hasNew, setHasNew] = useState(false);
   const [expandedNotificationId, setExpandedNotificationId] = useState(null);
   const [pendingRatingIds, setPendingRatingIds] = useState([]);
+  const [protectionCases, setProtectionCases] = useState({});
 
   const [needsLocationUpdate, setNeedsLocationUpdate] = useState(false);
   const [showLocationModal, setShowLocationModal] = useState(false);
@@ -30,6 +31,17 @@ export default function Dashboard() {
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
+  }, []);
+
+    useEffect(() => {
+    const saved = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && key.startsWith("protectionCase_")) {
+        saved[key.replace("protectionCase_", "")] = localStorage.getItem(key);
+      }
+    }
+    setProtectionCases(saved);
   }, []);
 
   const formatTimer = (s) => {
@@ -395,6 +407,8 @@ useEffect(() => {
             Add To Google Wallet
           </button>
         </div>
+        
+ 
 
        
 
@@ -510,6 +524,9 @@ useEffect(() => {
                     else timerBg = 'bg-emerald-500';
                   }
                   const overpay = pendings.find(p => String(p["Request ID"]).trim().toLowerCase() === String(o.requestID).trim().toLowerCase());
+                  const deliveredTime = o.deliveredAt ? new Date(o.deliveredAt).getTime() : null;
+                  const showProtection = deliveredTime && (now - deliveredTime) < 6 * 60 * 60 * 1000;
+                  const savedCaseID = protectionCases[o.requestID];
 
                   return (
                   <div key={o.requestID} className="bg-white/5 rounded-xl p-3 border border-white/5">
@@ -548,6 +565,25 @@ useEffect(() => {
                         </button>
                       </div>
                     )}
+
+                 {showProtection && (
+                <div className="mt-2 bg-white/[0.07] border border-white/10 rounded-xl p-2.5 flex justify-between items-center">
+               <div className="flex items-center gap-2">
+              <Shield className="w-4 h-4 text-purple-300" />
+              <p className="text-purple-100 text-xs font-bold">{savedCaseID ? "تم استلام بلاغك" : "في مشكلة بهالطلب؟"}</p>
+               </div>
+               {savedCaseID ? (
+                 <span className="bg-white/5 border border-white/10 text-purple-200 px-4 py-1.5 rounded-full text-xs font-black">
+                   {savedCaseID}
+                 </span>
+               ) : (
+                 <button onClick={() => router.push(`/protection-cases?order=${o.requestID}`)} className="bg-white/10 border border-white/20 text-white px-4 py-1.5 rounded-full text-xs font-black active:scale-95">
+                   بلاغ
+                 </button>
+               )}
+             </div>
+             )}
+
 
                     {isActiveTimer && (
                       <div className="mt-2 bg-white/[0.07] border border-white/10 rounded-lg px-3 py-2 flex items-center justify-between">
