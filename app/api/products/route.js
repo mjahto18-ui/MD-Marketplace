@@ -214,7 +214,23 @@ export async function GET(req) {
     const from = (page - 1) * limit;
     const to = from + limit - 1;
     
-    const { data: productsRows, count, error } = await query.range(from, to);
+        const { data: productsRows, count, error } = await query.order('"Product ID"', { ascending: true }).range(from, to);
+
+    // وصلنا لآخر المنتجات - هيدا مش خطأ - رجع فاضي و hasMore false
+    if (error && error.code === 'PGRST103') {
+      const res = NextResponse.json({
+        success: true,
+        products: [],
+        total: 0,
+        page,
+        hasMore: false,
+        filtered: allowedStoreIds !== null,
+        allowed: true,
+        covering_centers: coveringCenters.map(c => c.name)
+      });
+      res.headers.set('Cache-Control', 'no-store');
+      return res;
+    }
 
     if (error) throw error;
 
