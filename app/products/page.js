@@ -162,8 +162,11 @@ useEffect(() => {
           setProducts(prev => [...prev,...data.products]);
           setFiltered(prev => [...prev,...data.products]);
         }
-        setHasMore(data.products.length === 20);
+         setHasMore(data.products.length === 20);
         if (firstLoad.current) firstLoad.current = false;
+      } else {
+        // وقع الطلب - وقف السكرول ما يعيد لحالو
+        setHasMore(false);
       }
     } finally {
       setLoading(false);
@@ -187,7 +190,7 @@ useEffect(() => {
 
   useEffect(() => {
     const handleScroll = () => {
-      if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500 && hasMore &&!loading &&!isSearching) {
+        if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500 && hasMore &&!loading &&!loadingMore &&!isSearching) {
         const nextPage = page + 1;
         setPage(nextPage);
         fetchProducts(nextPage, search, false);
