@@ -143,15 +143,37 @@ const handleFastDelivery = () => {
       startBackgroundGeofence(uid);
     }
   } catch (e) {}
-  // OneSignal - نيتف - للتطبيق - يسجل التلفون - على نفس App ID
+    // OneSignal - نيتف - للتطبيق - يسجل التلفون - على نفس App ID
   try {
     if (window.Capacitor) {
-      const OS = window.plugins?.OneSignal || window.OneSignal;
+      const OS = window.plugins?.OneSignal;
       if (OS) {
         OS.initialize("8736bcd3-452e-4b06-a3c1-0363071f1254");
         OS.Notifications.requestPermission(true);
         // ربط التلفون - باليوزر - مشان الجيوفنس - يعرف لمين يبعت
         try { OS.login(String(uid)); } catch (e) {}
+
+        // حفظ اشتراك التطبيق بنفس العمود - آخر جهاز مفتوح بياخد الإشعار
+        (async () => {
+          try {
+            let subId = null;
+            for (let i = 0; i < 10; i++) {
+              subId = OS.User.pushSubscription.id;
+              if (subId) break;
+              await new Promise((r) => setTimeout(r, 500));
+            }
+            if (subId && data.user.customerId) {
+              await fetch("/api/save-subscription", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  customerId: data.user.customerId,
+                  subscriptionId: subId
+                })
+              });
+            }
+          } catch (e) {}
+        })();
       }
     }
   } catch (e) {}
