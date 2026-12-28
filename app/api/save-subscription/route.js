@@ -10,9 +10,9 @@ function getSupabase() {
 
 export async function POST(req) {
   try {
-    const { userId, subscriptionId } = await req.json();
+     const { userId, customerId, subscriptionId } = await req.json();
 
-    if (!userId ||!subscriptionId) {
+    if ((!userId && !customerId) || !subscriptionId) {
       return NextResponse.json({
         success: false,
         message: "Missing data",
@@ -21,11 +21,14 @@ export async function POST(req) {
 
     const supabase = getSupabase();
 
-    // أولاً: إزالة Subscription ID من أي مستخدم آخر
-    await supabase.from('users').update({ "Subscription ID": "" }).eq("Subscription ID", subscriptionId).neq("User ID", userId.toString());
-
-    // ثانياً: البحث عن المستخدم الحالي
-    const { data: users } = await supabase.from('users').select('*').eq("User ID", userId.toString()).limit(1);
+        // ثانياً: البحث عن المستخدم الحالي - بالـ User ID أو بالـ Customer ID
+    let usersQuery = supabase.from('users').select('"User ID"');
+    if (userId) {
+      usersQuery = usersQuery.eq("User ID", userId.toString());
+    } else {
+      usersQuery = usersQuery.eq("Customer ID", customerId.toString());
+    }
+    const { data: users } = await usersQuery.limit(1);
     let user = users?.[0];
 
     if (!user) {
@@ -35,11 +38,13 @@ export async function POST(req) {
       });
     }
 
+       // أولاً: إزالة Subscription ID من أي مستخدم آخر
+    await supabase.from('users').update({ "Subscription ID": "" }).eq("Subscription ID", subscriptionId).neq("User ID", user["User ID"]);
+
     // ثالثاً: حفظ Subscription ID للمستخدم الحالي
     const { error } = await supabase.from('users').update({
       "Subscription ID": subscriptionId
-    }).eq("User ID", userId.toString());
-
+    }).eq("User ID", user["User ID"]);
     if (error) throw error;
 
     return NextResponse.json({
