@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "358941379224",
+    "project_id": "md-marketplace-f698c",
+    "storage_bucket": "md-marketplace-f698c.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:358941379224:android:ff752073d16eac9367deed",
+        "android_client_info": {
+          "package_name": "com.mdmarketplace.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBL7cFcIP7Mw7-6vrlmeHfNB--MLU4YxJA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
