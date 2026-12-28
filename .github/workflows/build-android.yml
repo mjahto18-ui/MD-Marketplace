@@ -50,6 +50,11 @@ jobs:
           npm install -D @capacitor/assets --legacy-peer-deps
           npx @capacitor/assets generate --android
 
+      - name: Add Firebase Config
+        run: |
+          cp app/google-services.json android/app/google-services.json
+          ls -l android/app/google-services.json
+
       - name: Add Background Location Permissions
         run: |
           MANIFEST=android/app/src/main/AndroidManifest.xml
