@@ -138,11 +138,11 @@ const handleFastDelivery = () => {
   if (uid) checkTowerOnOpen(uid, lastTowerId);
  
     // باكروند - للتطبيق - حتى وهو مسكر
-  try {
-    if (window.Capacitor) {
-      startBackgroundGeofence(uid);
-    }
-  } catch (e) {}
+ // try {
+   // if (window.Capacitor) {
+    //  startBackgroundGeofence(uid);
+   // }
+//  } catch (e) {}
     // OneSignal - نيتف - للتطبيق - يسجل التلفون - على نفس App ID
   try {
     if (window.Capacitor) {
