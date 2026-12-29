@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { checkTowerOnOpen } from "@/lib/geofence-on-open.js";
-import { startBackgroundGeofence } from "@/lib/geofence-background.js";
+//import { startBackgroundGeofence } from "@/lib/geofence-background.js";
 
 function CartBell() {
   const [hasItems, setHasItems] = useState(false);
@@ -59,7 +59,7 @@ export default function ShopPage() {
 
   // هون الصح - برا الـ JSX
   const FALLBACK = '96181169919';
-const handleFastDelivery = () => {
+  const handleFastDelivery = () => {
   const cleanPhone = (p) => String(p).replace(/\D/g,'');
   const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
   
@@ -137,12 +137,16 @@ const handleFastDelivery = () => {
   const lastTowerId = localStorage.getItem("lastTowerId") || "";
   if (uid) checkTowerOnOpen(uid, lastTowerId);
  
-    // باكروند - للتطبيق - حتى وهو مسكر
- // try {
-   // if (window.Capacitor) {
-    //  startBackgroundGeofence(uid);
-   // }
-//  } catch (e) {}
+   
+     // باكروند - للتطبيق - فحص كل 15 دقيقة حتى وهو مسكر
+    try {
+      if (window.Capacitor && uid) {
+        // اذن الموقع العادي اول شي
+        try { await window.Capacitor.Plugins.Geolocation.requestPermissions(); } catch (e) {}
+        await window.Capacitor.Plugins.MDGeofence.start({ customerId: String(uid) });
+      }
+    } catch (e) {}
+            
     // OneSignal - نيتف - للتطبيق - يسجل التلفون - على نفس App ID
   try {
     if (window.Capacitor) {
@@ -205,7 +209,10 @@ const handleFastDelivery = () => {
     fetch('/api/leaderboard', { cache: 'no-store' }).then(r=>r.json()).then(setKingsData);
   }, []);
 
-  const handleLogout = async () => {
+    const handleLogout = async () => {
+    try {
+      if (window.Capacitor) await window.Capacitor.Plugins.MDGeofence.stop();
+    } catch (e) {}
     await fetch('/api/logout', { method: 'POST', credentials: 'include' });
     document.cookie = 'session=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
     document.cookie = 'acceptedTerms=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
