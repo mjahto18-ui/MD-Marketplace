@@ -177,6 +177,7 @@ jobs:
           import androidx.work.Constraints;
           import androidx.work.ExistingPeriodicWorkPolicy;
           import androidx.work.NetworkType;
+          import androidx.work.OneTimeWorkRequest;
           import androidx.work.PeriodicWorkRequest;
           import androidx.work.WorkManager;
           import com.getcapacitor.Plugin;
@@ -208,6 +209,9 @@ jobs:
                       "md_geofence_check",
                       ExistingPeriodicWorkPolicy.UPDATE,
                       request
+                  );
+                  WorkManager.getInstance(context).enqueue(
+                      new OneTimeWorkRequest.Builder(GeofenceWorker.class).build()
                   );
 
                   call.resolve();
