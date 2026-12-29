@@ -6,7 +6,7 @@ import Link from "next/link";
 import { useRouter } from 'next/navigation';
 import Image from 'next/image';
 import { checkTowerOnOpen } from "@/lib/geofence-on-open.js";
-//import { startBackgroundGeofence } from "@/lib/geofence-background.js";
+import { startBackgroundGeofence } from "@/lib/geofence-background.js";
 
 function CartBell() {
   const [hasItems, setHasItems] = useState(false);
@@ -138,14 +138,12 @@ export default function ShopPage() {
   if (uid) checkTowerOnOpen(uid, lastTowerId);
  
    
-     // باكروند - للتطبيق - فحص كل 15 دقيقة حتى وهو مسكر
-    try {
-      if (window.Capacitor && uid) {
-        // اذن الموقع العادي اول شي
-        try { await window.Capacitor.Plugins.Geolocation.requestPermissions(); } catch (e) {}
-        await window.Capacitor.Plugins.MDGeofence.start({ customerId: String(uid) });
-      }
-    } catch (e) {}
+     // باكروند - للتطبيق - حتى وهو مسكر
+ try {
+ if (window.Capacitor) {
+  startBackgroundGeofence(uid);
+ }
+  } catch (e) {}
             
     // OneSignal - نيتف - للتطبيق - يسجل التلفون - على نفس App ID
   try {
