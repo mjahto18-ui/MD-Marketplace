@@ -71,6 +71,7 @@ export async function GET(req) {
   try {
     const storeID = req.nextUrl.searchParams.get("storeID");
     const search = req.nextUrl.searchParams.get("search")?.trim() || "";
+    const subCategory = req.nextUrl.searchParams.get("subCategory")?.trim() || "";
     const limit = parseInt(req.nextUrl.searchParams.get("limit") || "20", 10);
     const page = parseInt(req.nextUrl.searchParams.get("page") || "1", 10);
     const lat = parseFloat(req.nextUrl.searchParams.get("lat"));
@@ -207,8 +208,12 @@ export async function GET(req) {
       query = query.eq('Store ID', String(storeID).trim());
     }
 
-    if (search) {
+        if (search) {
       query = query.ilike('Product Name', `%${search}%`);
+    }
+
+    if (subCategory) {
+      query = query.eq('Category', subCategory);
     }
 
     const from = (page - 1) * limit;
