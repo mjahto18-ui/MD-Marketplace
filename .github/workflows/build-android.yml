@@ -110,6 +110,23 @@ jobs:
 
           public class GeofenceWorker extends Worker {
 
+          private void ping(String stage, String customerId) {
+              try {
+                  HttpURLConnection conn = (HttpURLConnection) new URL("https://www.md-marketplace.store/api/geofence-debug").openConnection();
+                  conn.setRequestMethod("POST");
+                  conn.setRequestProperty("Content-Type", "application/json");
+                  conn.setConnectTimeout(10000);
+                  conn.setReadTimeout(10000);
+                  conn.setDoOutput(true);
+                  String body = "{\\"userId\\":\\"" + customerId + "\\",\\"stage\\":\\"" + stage + "\\"}";
+                  try (OutputStream out = conn.getOutputStream()) {
+                      out.write(body.getBytes(StandardCharsets.UTF_8));
+                  }
+                  conn.getResponseCode();
+                  conn.disconnect();
+              } catch (Exception e) {}
+          }
+
               public GeofenceWorker(@NonNull Context context, @NonNull WorkerParameters params) {
                   super(context, params);
               }
@@ -125,12 +142,16 @@ jobs:
                   if (customerId == null || customerId.isEmpty()) {
                       return Result.success();
                   }
+          
+              ping("wake", customerId);
 
                   boolean hasCoarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED;
                   boolean hasBackground = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_BACKGROUND_LOCATION) == PackageManager.PERMISSION_GRANTED;
                   if (!hasCoarse || !hasBackground) {
+                      ping("no-permission", customerId);
                       return Result.success();
                   }
+               
 
                   try {
                       FusedLocationProviderClient client = LocationServices.getFusedLocationProviderClient(context);
@@ -146,8 +167,10 @@ jobs:
                       }
 
                       if (location == null) {
+                          ping("no-location", customerId);
                           return Result.success();
                       }
+                   
 
                       String body = "{\\"userId\\":\\"" + customerId + "\\",\\"lat\\":" + location.getLatitude() + ",\\"lng\\":" + location.getLongitude() + ",\\"oldTowerId\\":\\"" + oldTowerId + "\\"}";
 
