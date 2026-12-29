@@ -57,9 +57,26 @@ jobs:
 
       - name: Add Background Location Permissions
         run: |
-          MANIFEST=android/app/src/main/AndroidManifest.xml
-          grep -q "ACCESS_BACKGROUND_LOCATION" $MANIFEST || sed -i 's|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />|<uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />|' $MANIFEST
-          cat $MANIFEST
+          python3 << 'PYEOF'
+          path = 'android/app/src/main/AndroidManifest.xml'
+          with open(path) as f:
+              manifest = f.read()
+          permissions = [
+              'android.permission.ACCESS_FINE_LOCATION',
+              'android.permission.ACCESS_COARSE_LOCATION',
+              'android.permission.ACCESS_BACKGROUND_LOCATION',
+              'android.permission.FOREGROUND_SERVICE',
+              'android.permission.FOREGROUND_SERVICE_LOCATION',
+          ]
+          lines = ''
+          for permission in permissions:
+              if permission not in manifest:
+                  lines += '    <uses-permission android:name="' + permission + '" />\n'
+          manifest = manifest.replace('</manifest>', lines + '</manifest>')
+          with open(path, 'w') as f:
+              f.write(manifest)
+          print(manifest)
+          PYEOF
 
       - name: Add Periodic Geofence Worker
         run: |
