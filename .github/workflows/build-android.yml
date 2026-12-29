@@ -238,12 +238,12 @@ jobs:
           if 'GeofencePlugin' not in main:
               main = main.replace(
                   'public class MainActivity extends BridgeActivity {}',
-                  'public class MainActivity extends BridgeActivity {\\n'
-                  '    @Override\\n'
-                  '    public void onCreate(android.os.Bundle savedInstanceState) {\\n'
-                  '        registerPlugin(GeofencePlugin.class);\\n'
-                  '        super.onCreate(savedInstanceState);\\n'
-                  '    }\\n'
+                  'public class MainActivity extends BridgeActivity {\n'
+                  '    @Override\n'
+                  '    public void onCreate(android.os.Bundle savedInstanceState) {\n'
+                  '        registerPlugin(GeofencePlugin.class);\n'
+                  '        super.onCreate(savedInstanceState);\n'
+                  '    }\n'
                   '}'
               )
               with open(main_path, 'w') as f:
@@ -256,8 +256,8 @@ jobs:
           if 'work-runtime' not in gradle:
               gradle = gradle.replace(
                   'dependencies {',
-                  'dependencies {\\n'
-                  '    implementation "androidx.work:work-runtime:2.9.0"\\n'
+                  'dependencies {\n'
+                  '    implementation "androidx.work:work-runtime:2.9.0"\n'
                   '    implementation "com.google.android.gms:play-services-location:21.3.0"',
                   1
               )
