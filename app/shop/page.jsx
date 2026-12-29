@@ -207,11 +207,9 @@ export default function ShopPage() {
     fetch('/api/leaderboard', { cache: 'no-store' }).then(r=>r.json()).then(setKingsData);
   }, []);
 
-    const handleLogout = async () => {
-    try {
-      if (window.Capacitor) await window.Capacitor.Plugins.MDGeofence.stop();
-    } catch (e) {}
+      const handleLogout = async () => {
     await fetch('/api/logout', { method: 'POST', credentials: 'include' });
+        
     document.cookie = 'session=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
     document.cookie = 'acceptedTerms=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT; SameSite=Lax';
     router.push('/login');
