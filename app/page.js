@@ -508,7 +508,7 @@ export default function HomePage() {
     </div>
 
     {/* اطلب واستريح - تحت الخدمات */}
-    <div className="mt-6 bg-gradient-to-br from-purple-600 to-pink-500 rounded- p-6 text-center text-white">
+    <div className="mt-6 bg-gradient-to-br from-purple-600 to-pink-500 rounded-[24px] p-6 text-center text-white">
       <h3 className="font-black text-lg">ما لقيت متجرك؟</h3>
       <p className="text-white/85 text-sm mt-1">ادخل على خدمة "اطلب أي شي بدك ياه" - اطلب من أي محل بطرابلس ونحنا منجيبو لعندك وانت استريح</p>
     </div>
