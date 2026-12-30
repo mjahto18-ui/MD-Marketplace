@@ -2,16 +2,25 @@
 import { useEffect, useState } from "react";
 
 export default function AddToHomeBanner() {
-  const [show, setShow] = useState(false);
+    const [show, setShow] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isAndroid, setIsAndroid] = useState(false);
+  const [showLightHelp, setShowLightHelp] = useState(false);
   const [isSafari, setIsSafari] = useState(true);
   const [deferred, setDeferred] = useState(null);
 
-  useEffect(() => {
+    useEffect(() => {
+    // جوات التطبيق ما في بانر أبداً
+    if (window.Capacitor) return;
+
     const ua = window.navigator.userAgent;
     const iOS = /iPhone|iPad|iPod/.test(ua);
+    const android = /Android/.test(ua);
     setIsIOS(iOS);
+    setIsAndroid(android);
 
+    // كمبيوتر أو غير موبايل - ما في بانر
+    if (!iOS && !android) return;
     // فحص إذا فاتح من Safari أو من متصفح تاني (Chrome / WhatsApp / Instagram)
     const safariCheck = /Safari/.test(ua) && !/CriOS|FxiOS|OPiOS|EdgiOS|FBAN|FBAV|Instagram/.test(ua);
     setIsSafari(safariCheck);
@@ -128,25 +137,42 @@ export default function AddToHomeBanner() {
               </div>
             </>
           )
-        ) : deferred ? (
-          // إذا المتصفح أعطانا زر التثبيت المباشر
-          <button
-            onClick={async () => {
-              deferred.prompt();
-              await deferred.userChoice;
-              setShow(false);
-            }}
-            className="mt-4 w-full h-12 bg-[#FFD700] text-black rounded-2xl font-black text-sm shadow-lg active:scale-95 transition"
-          >
-            ثبّت التطبيق الآن ⚡
-          </button>
-        ) : (
-          // إذا فاتح من متصفح ما بيدعم التثبيت المباشر (مثل واتساب أو فيسبوك)
-          <div className="mt-4 bg-white/[0.08] border border-white/10 rounded-2xl p-3 text-xs text-white/90">
-            1. اكبس على الثلاث نقاط <span className="font-bold text-[#FFD700]">⋮</span> فوق عالزاوية.
-            <br />
-            2. اختر <span className="font-bold text-[#FFD700]">Install app</span> أو <span className="font-bold text-[#FFD700]">Add to Home screen</span>.
-          </div>
+                ) : (
+          // أندرويد - خيارين والزبون بيختار
+          <>
+            <div className="mt-4 flex gap-2">
+              <a
+                href="https://github.com/mjahto18-ui/MD-Marketplace/releases/latest/download/MD-Marketplace.apk"
+                className="flex-1 h-12 bg-[#FFD700] text-black rounded-2xl font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center"
+              >
+                تطبيق MD الكامل ⚡
+              </a>
+              <button
+                onClick={async () => {
+                  if (deferred) {
+                    deferred.prompt();
+                    await deferred.userChoice;
+                    setShow(false);
+                  } else {
+                    setShowLightHelp(true);
+                  }
+                }}
+                className="flex-1 h-12 bg-white/[0.08] border border-[#FFD700]/50 text-white rounded-2xl font-black text-sm active:scale-95 transition"
+              >
+                نسخة خفيفة
+              </button>
+            </div>
+            <div className="mt-2 text-center text-[11px] text-white/60">
+              الكامل: إشعارات وموقع بالخلفية - الخفيفة: بلا تنزيل ومساحة أقل
+            </div>
+            {showLightHelp && (
+              <div className="mt-3 bg-white/[0.08] border border-white/10 rounded-2xl p-3 text-xs text-white/90">
+                1. اكبس على الثلاث نقاط <span className="font-bold text-[#FFD700]">⋮</span> فوق عالزاوية.
+                <br />
+                2. اختر <span className="font-bold text-[#FFD700]">Install app</span> أو <span className="font-bold text-[#FFD700]">Add to Home screen</span>.
+              </div>
+            )}
+          </>
         )}
       </div>
     </div>

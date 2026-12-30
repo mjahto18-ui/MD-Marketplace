@@ -71,6 +71,9 @@ export async function GET(req) {
   try {
     const storeID = req.nextUrl.searchParams.get("storeID");
     const search = req.nextUrl.searchParams.get("search")?.trim() || "";
+    const subCategory = req.nextUrl.searchParams.get("subCategory")?.trim() || "";
+    const countsOnly = req.nextUrl.searchParams.get("counts") === "1";
+
     const limit = parseInt(req.nextUrl.searchParams.get("limit") || "20", 10);
     const page = parseInt(req.nextUrl.searchParams.get("page") || "1", 10);
     const lat = parseFloat(req.nextUrl.searchParams.get("lat"));
@@ -153,6 +156,56 @@ export async function GET(req) {
       }
     }
 
+        // === عدد المنتجات بكل تجزيء - للقائمة ===
+    if (countsOnly) {
+      const counts = {};
+      let total = 0;
+      let from = 0;
+
+      while (true) {
+        let countsQuery = supabase
+          .from('products')
+          .select('Category')
+          .eq('Active', 'TRUE')
+          .eq('Available', 'Yes')
+          .gt('Price', 0);
+
+        if (allowedStoreIds !== null) {
+          if (allowedStoreIds.length === 0) break;
+          countsQuery = countsQuery.in('Store ID', allowedStoreIds);
+        }
+
+        if (storeID) {
+          if (allowedStoreIds !== null && !allowedStoreIds.includes(String(storeID).trim())) break;
+          countsQuery = countsQuery.eq('Store ID', String(storeID).trim());
+        }
+
+        const { data: countRows, error: countsError } = await countsQuery.range(from, from + 999);
+        if (countsError) throw countsError;
+        if (!countRows || countRows.length === 0) break;
+
+        countRows.forEach((row) => {
+          const name = String(row.Category || '').trim();
+          if (name) counts[name] = (counts[name] || 0) + 1;
+        });
+
+        total = total + countRows.length;
+        if (countRows.length < 1000) break;
+        from = from + 1000;
+      }
+
+      const res = NextResponse.json({
+        success: true,
+        counts,
+        total,
+        filtered: allowedStoreIds !== null,
+        allowed: true,
+        covering_centers: coveringCenters.map(c => c.name)
+      });
+      res.headers.set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+      return res;
+    }
+
     // === 2. ابنِ كويري المنتجات ===
         let query = supabase.from('products').select('"Product ID", "Store ID", "Product Name", Category, Unit, Price, Image, Description, Available, "Stock Qty", Active, "Weight Points", "Size", "Old Price", "Offer Price", "Is Offer", "Offer Start", "Offer End"', { count: 'exact' });
 
@@ -207,8 +260,12 @@ export async function GET(req) {
       query = query.eq('Store ID', String(storeID).trim());
     }
 
-    if (search) {
+        if (search) {
       query = query.ilike('Product Name', `%${search}%`);
+    }
+
+    if (subCategory) {
+      query = query.eq('Category', subCategory);
     }
 
     const from = (page - 1) * limit;

@@ -8,5 +8,20 @@ export async function GET() {
     .select('id, "Category ID", "Sub Category Name"')
     .order('id', { ascending: true })
   if (error) return Response.json({ success: false, data: [], error: error.message })
-  return Response.json({ success: true, data: data || [] })
+
+  const { data: categoriesData } = await supabase
+    .from('categories')
+    .select('"Category ID", "Category Name"')
+
+  const categoryNameById = {}
+  ;(categoriesData || []).forEach((category) => {
+    categoryNameById[String(category['Category ID'])] = category['Category Name']
+  })
+
+  const dataWithCategoryName = (data || []).map((sub) => ({
+    ...sub,
+    categoryName: categoryNameById[String(sub['Category ID'])] || ''
+  }))
+
+  return Response.json({ success: true, data: dataWithCategoryName })
 }

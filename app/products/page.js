@@ -81,6 +81,10 @@ export default function ProductsPage() {
   const [hasMore, setHasMore] = useState(true);
   const [subCats, setSubCats] = useState([]) // كل التجزيء - من جدول sub_categories
   const [selectedSub, setSelectedSub] = useState('') // التجزيء اللي نقيه الزبون - فاضي = الكل
+  const [counts, setCounts] = useState({})
+  const [totalCount, setTotalCount] = useState(0)
+  const [showCats, setShowCats] = useState(false) // القائمة مفتوحة؟
+  const [openCat, setOpenCat] = useState('') // أي كاتيجوري كبيرة مفتوحة
   const firstLoad = useRef(true);
 
   useEffect(() => {
@@ -133,7 +137,28 @@ useEffect(() => {
     .catch(() => {})
 }, [])
 
-  const fetchProducts = useCallback(async (pageNum, searchText, isNewSearch = false) => {
+    useEffect(() => {
+    async function fetchCounts() {
+      try {
+        const loc = await getLocationFast()
+        const params = new URLSearchParams()
+        params.set('counts', '1')
+        if (loc) {
+          params.set('lat', loc.lat)
+          params.set('lng', loc.lng)
+        }
+        const res = await fetch(`/api/products?${params.toString()}`)
+        const data = await res.json()
+        if (data.success) {
+          setCounts(data.counts || {})
+          setTotalCount(data.total || 0)
+        }
+      } catch (e) {}
+    }
+    fetchCounts()
+  }, [])
+
+    const fetchProducts = useCallback(async (pageNum, searchText, subText = '', isNewSearch = false) => {
     if (isNewSearch) {
       if (firstLoad.current) setLoading(true);
       else setIsSearching(true);
@@ -146,6 +171,7 @@ useEffect(() => {
       params.set('limit', '20');
       params.set('page', String(pageNum));
       if (searchText.trim()) params.set('search', searchText.trim());
+      if (subText) params.set('subCategory', subText);
       if (loc) {
         params.set('lat', loc.lat);
         params.set('lng', loc.lng);
@@ -176,30 +202,29 @@ useEffect(() => {
   }, []);
 
   useEffect(() => {
-    fetchProducts(1, "", true);
+        fetchProducts(1, "", "", true);
   }, [fetchProducts]);
 
   useEffect(() => {
     if (firstLoad.current) return;
     const timer = setTimeout(() => {
       setPage(1);
-      fetchProducts(1, search, true);
+            fetchProducts(1, search, selectedSub, true);
     }, 400);
     return () => clearTimeout(timer);
-  }, [search, fetchProducts]);
+  }, [search, selectedSub, fetchProducts]);
 
   useEffect(() => {
     const handleScroll = () => {
         if (window.innerHeight + window.scrollY >= document.body.offsetHeight - 500 && hasMore &&!loading &&!loadingMore &&!isSearching) {
         const nextPage = page + 1;
         setPage(nextPage);
-        fetchProducts(nextPage, search, false);
+                fetchProducts(nextPage, search, selectedSub, false);
       }
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [page, hasMore, loadingMore, loading, isSearching, search, fetchProducts]);
-
+    }, [page, hasMore, loadingMore, loading, isSearching, search, selectedSub, fetchProducts]);
   const addToCart = async (productID) => {
     if (!isCustomer) return;
     if (addingId) return;
@@ -267,9 +292,27 @@ useEffect(() => {
     );
   };
     // === جديد - اذا الزبون نقي تجزيء - صفّي حسب products.Category - نفس العمود القديم ===
-  const visibleProducts = selectedSub
-    ? filtered.filter(p => String(p.category || p.Category || '') === selectedSub)
-    : filtered
+    const visibleProducts = filtered
+
+    // === تجميع التجزيء تحت الكاتيجوري الكبيرة - بس اللي عندن منتجات ===
+  const groupedCats = []
+  subCats.forEach((s) => {
+    const subName = String(s['Sub Category Name'] || '').trim()
+    const catName = String(s.categoryName || '').trim() || 'أخرى'
+    const count = counts[subName] || 0
+    if (!subName || count === 0) return
+    let group = groupedCats.find((g) => g.name === catName)
+    if (!group) {
+      group = { name: catName, total: 0, subs: [] }
+      groupedCats.push(group)
+    }
+    group.subs.push({ id: s.id, name: subName, count })
+    group.total = group.total + count
+  })
+
+  const selectedCatName = selectedSub
+    ? String((subCats.find((s) => String(s['Sub Category Name'] || '').trim() === selectedSub) || {}).categoryName || '').trim()
+    : ''
 
   if (loading) return (
     <div className="min-h-screen bg-gradient-to-br from-indigo-950 via-slate-900 to-slate-950 flex items-center justify-center text-white">
@@ -293,26 +336,61 @@ useEffect(() => {
         </div>
         {isSearching && <p className="text-xs text-purple-300 mt-2 mr-2">عم دوّر...</p>}
       </header>
-          {/* === جديد - شريط التجزيء === */}
-{subCats.length > 0 && (
-  <div className="flex gap-2 overflow-x-auto px-4 pb-3 -mx-1">
-    <button
-      onClick={() => setSelectedSub('')}
-      className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold ${selectedSub === '' ? 'bg-white text-black' : 'bg-white/10 text-white'}`}
-    >
-      الكل
-    </button>
-    {subCats.map((s) => (
+           {/* === قائمة الفئات - كاتيجوري كبيرة وبقلبها التجزيء === */}
+<div className="px-4 pb-3">
+  <button
+    onClick={() => setShowCats(!showCats)}
+    className="w-full bg-white/10 border border-white/10 rounded-2xl py-3 px-4 flex items-center justify-between active:scale-[0.99] transition"
+  >
+    <span className="text-sm font-bold">
+      {selectedSub ? `${selectedCatName} / ${selectedSub}` : 'كل الفئات'}
+    </span>
+    <span className="flex items-center gap-2">
+      <span className="bg-white/10 text-xs font-bold px-2 py-0.5 rounded-full">
+        {selectedSub ? (counts[selectedSub] || 0) : totalCount}
+      </span>
+      <span className={`text-purple-300 transition-transform ${showCats ? 'rotate-180' : ''}`}>▾</span>
+    </span>
+  </button>
+
+  {showCats && (
+    <div className="mt-2 bg-white/5 border border-white/10 rounded-2xl overflow-hidden">
       <button
-        key={s.id}
-        onClick={() => setSelectedSub(s['Sub Category Name'])}
-        className={`shrink-0 px-4 py-2 rounded-full text-xs font-bold ${selectedSub === s['Sub Category Name'] ? 'bg-white text-black' : 'bg-white/10 text-white'}`}
+        onClick={() => { setSelectedSub(''); setShowCats(false); setOpenCat('') }}
+        className={`w-full px-4 py-3 flex items-center justify-between text-sm font-bold border-b border-white/10 ${selectedSub === '' ? 'bg-white text-black' : 'text-white'}`}
       >
-        {s['Sub Category Name']}
+        <span>الكل</span>
+        <span className="text-xs opacity-70">{totalCount}</span>
       </button>
-    ))}
-  </div>
-)}
+
+      {groupedCats.map((group) => (
+        <div key={group.name} className="border-b border-white/10 last:border-b-0">
+          <button
+            onClick={() => setOpenCat(openCat === group.name ? '' : group.name)}
+            className="w-full px-4 py-3 flex items-center justify-between text-sm font-bold text-white"
+          >
+            <span>{group.name}</span>
+            <span className="flex items-center gap-2">
+              <span className="text-xs text-purple-300">{group.total}</span>
+              <span className={`text-purple-300 transition-transform ${openCat === group.name ? 'rotate-180' : ''}`}>▾</span>
+            </span>
+          </button>
+
+          {openCat === group.name && group.subs.map((sub) => (
+            <button
+              key={sub.id}
+              onClick={() => { setSelectedSub(sub.name); setShowCats(false) }}
+              className={`w-full px-6 py-2.5 flex items-center justify-between text-sm ${selectedSub === sub.name ? 'bg-white text-black font-bold' : 'text-purple-100'}`}
+            >
+              <span>{sub.name}</span>
+              <span className="text-xs opacity-70">{sub.count}</span>
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  )}
+</div>
         <div className="px-4 pb-6">
          {visibleProducts.length === 0 &&!isSearching && (
           <div className="text-center py-20">
