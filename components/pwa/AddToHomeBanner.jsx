@@ -8,10 +8,21 @@ export default function AddToHomeBanner() {
   const [showLightHelp, setShowLightHelp] = useState(false);
   const [isSafari, setIsSafari] = useState(true);
   const [deferred, setDeferred] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(false);
 
     useEffect(() => {
     // جوات التطبيق ما في بانر أبداً
     if (window.Capacitor) return;
+
+   // بوابة الأدمن وكل الصفحات اللي بينوصلا منا
+  const path = window.location.pathname;
+  const adminArea =
+    path.startsWith("/admin") ||
+    path.startsWith("/store-owner") ||
+    path.startsWith("/driver-owner") ||
+    path.startsWith("/taxi-driver") ||
+    path.startsWith("/trader-owner");
+  setIsAdmin(adminArea);     
 
     const ua = window.navigator.userAgent;
     const iOS = /iPhone|iPad|iPod/.test(ua);
@@ -68,13 +79,14 @@ export default function AddToHomeBanner() {
         <div className="flex justify-between items-start gap-3">
           <div className="flex items-center gap-3">
             <img
-              src="/logo.png"
-              alt="MD-Marketplace"
+              src={isAdmin ? "/icon-dark.png" : "/logo.png"}
+              alt={isAdmin ? "MD Admin" : "MD-Marketplace"}
               className="w-12 h-12 rounded-2xl border border-[#FFD700]/30 object-contain bg-white p-1"
             />
             <div className="text-right">
               <div className="text-white font-black text-base">
-                📲 ثبّت تطبيق MD-Marketplace
+                📲 ثبّت تطبيق {isAdmin ? "MD Admin" : "MD-Marketplace"}
+
               </div>
               <div className="text-white/70 text-xs mt-0.5">
                 {isIOS
@@ -141,12 +153,15 @@ export default function AddToHomeBanner() {
           // أندرويد - خيارين والزبون بيختار
           <>
             <div className="mt-4 flex gap-2">
-              <a
-                href="https://github.com/mjahto18-ui/MD-Marketplace/releases/latest/download/MD-Marketplace.apk"
+               <a
+                href={isAdmin
+                  ? "https://github.com/mjahto18-ui/MD-Marketplace/releases/latest/download/MD-Admin.apk"
+                  : "https://github.com/mjahto18-ui/MD-Marketplace/releases/latest/download/MD-Marketplace.apk"}
                 className="flex-1 h-12 bg-[#FFD700] text-black rounded-2xl font-black text-sm shadow-lg active:scale-95 transition flex items-center justify-center"
               >
-                تطبيق MD الكامل ⚡
+                {isAdmin ? "تطبيق الإدارة الكامل ⚡" : "تطبيق MD الكامل ⚡"}
               </a>
+             
               <button
                 onClick={async () => {
                   if (deferred) {
