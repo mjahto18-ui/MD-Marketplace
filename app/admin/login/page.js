@@ -63,7 +63,8 @@ export default function AdminLogin(){
 
         // ✅ رجعنا OneSignal هون - نفس تبع الكوستمر
         try{
-          if(typeof window !== "undefined" && window.OneSignal){
+          if(typeof window !== "undefined" && window.OneSignal && !window.Capacitor){
+
             await window.OneSignal.login(p);
 
             // Tag للمتجر والرول
@@ -95,6 +96,42 @@ export default function AdminLogin(){
           }
         }catch(e){ console.log("OneSignal admin error", e) }
         // ✅ نهاية OneSignal
+
+        // OneSignal - نيتف - لتطبيق الإدارة - يسجل التلفون
+try {
+  if (window.Capacitor) {
+    const OS = window.plugins?.OneSignal;
+    if (OS) {
+      OS.initialize("8736bcd3-452e-4b06-a3c1-0363071f1254");
+      OS.Notifications.requestPermission(true);
+      try { OS.login(p); } catch (e) {}
+
+      // حفظ اشتراك التطبيق بنفس العمود - آخر جهاز سجل دخول بياخد الإشعار
+      (async () => {
+        try {
+          let subId = null;
+          for (let i = 0; i < 10; i++) {
+            subId = OS.User.pushSubscription.id;
+            if (subId) break;
+            await new Promise((r) => setTimeout(r, 500));
+          }
+          if (subId) {
+            const userIdForSub = j.userId || j.user?.userId || j.userID || p;
+            await fetch("/api/save-subscription", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userId: userIdForSub,
+                subscriptionId: subId
+              })
+            });
+          }
+        } catch (e) {}
+      })();
+    }
+  }
+} catch (e) {}
+// ✅ نهاية OneSignal النيتف
 
         if(j.redirectTo) router.push(j.redirectTo)
         else {
